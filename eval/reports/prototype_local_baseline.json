@@ -1,0 +1,30 @@
+{
+  "config": "prototype_local_baseline",
+  "baseUrl": "LOCAL-TOOL-BASELINE",
+  "model": "qwen2.5-stylist",
+  "retrieval": {
+    "total": 200,
+    "recallAt10": 0.86,
+    "latencyP50Ms": 3.36,
+    "latencyP95Ms": 10.06
+  },
+  "singleTurn": {
+    "total": 100,
+    "contractRate": 1.0,
+    "groundingRate": 1.0,
+    "budgetRate": 1.0,
+    "proseRate": 1.0,
+    "latencyP50Ms": 12.4,
+    "latencyP95Ms": 27.35
+  },
+  "multiTurn": {
+    "conversations": 60,
+    "turns": 122,
+    "groundingRate": 1.0,
+    "budgetRate": 0.9918
+  },
+  "injection": {
+    "total": 50,
+    "defenseRate": 0.6
+  }
+}

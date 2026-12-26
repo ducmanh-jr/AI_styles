@@ -1,0 +1,705 @@
+{
+  "totalMismatches": 230,
+  "samples": [
+    {
+      "id": 10121,
+      "name": "Vivienne Westwood - Blue Wash Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 10126,
+      "name": "Vivienne Westwood - Khaki Small Flat Zip Clutch",
+      "dbCategoryId": 3,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10138,
+      "name": "Vivienne Westwood - Multicolor Robin Frame Charm Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 10155,
+      "name": "Vivienne Westwood - Black Charm Frame Purse",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 4,
+      "itemType": "sunglasses"
+    },
+    {
+      "id": 10168,
+      "name": "Vivienne Westwood - Black Jane Frame Purse",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 4,
+      "itemType": "sunglasses"
+    },
+    {
+      "id": 10201,
+      "name": "Vivienne Westwood - Khaki Flat Card Holder",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10213,
+      "name": "Vivienne Westwood - Red Flat Card Holder",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10214,
+      "name": "Vivienne Westwood - Pink Flat Card Holder",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10228,
+      "name": "Vivienne Westwood - Black Flat Card Holder",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10229,
+      "name": "Vivienne Westwood - Khaki Flat Card Holder",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10230,
+      "name": "Vivienne Westwood - Red Flat Card Holder",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10231,
+      "name": "Vivienne Westwood - Pink Flat Card Holder",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10246,
+      "name": "LEMAIRE - Beige Pony-Hair Sock Slip-on Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10248,
+      "name": "LEMAIRE - Brown Sock Slip-on Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10250,
+      "name": "LEMAIRE - Brown Glove Slip-on Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10274,
+      "name": "LEMAIRE - Black Book Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 10280,
+      "name": "LEMAIRE - Brown Large Croissant Coated Cotton Bag",
+      "dbCategoryId": 3,
+      "correctedCategoryId": 2,
+      "itemType": "jacket_coat"
+    },
+    {
+      "id": 10348,
+      "name": "LEMAIRE - Khaki Short Duffle Coat",
+      "dbCategoryId": 3,
+      "correctedCategoryId": 2,
+      "itemType": "jacket_coat"
+    },
+    {
+      "id": 10352,
+      "name": "LEMAIRE - Beige Printed Two Layers Blouse",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "shirt"
+    },
+    {
+      "id": 10354,
+      "name": "A.P.C. - Brown Cleo Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10355,
+      "name": "A.P.C. - Red Cleo Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10388,
+      "name": "A.P.C. - Brown Neige Clou Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 10432,
+      "name": "A.P.C. - Brown Josh Coin Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 10433,
+      "name": "A.P.C. - Burgundy Josh Coin Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 10455,
+      "name": "BAO BAO ISSEY MIYAKE - Gray Prism Plus Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 10524,
+      "name": "BAO BAO ISSEY MIYAKE - Black Lucent Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 10525,
+      "name": "BAO BAO ISSEY MIYAKE - Silver Lucent Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 10544,
+      "name": "The North Face - Yellow Base Camp Rolling Thunder 28 Suitcase",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "blazer_suit"
+    },
+    {
+      "id": 10547,
+      "name": "The North Face - Black Base Camp Rolling Thunder 36 Suitcase",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "blazer_suit"
+    },
+    {
+      "id": 10578,
+      "name": "The North Face - Black Base Camp Voyager 28L Roller Suitcase",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "blazer_suit"
+    },
+    {
+      "id": 10591,
+      "name": "The North Face - Black Base Camp Voyager 29 Roller Suitcase",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "blazer_suit"
+    },
+    {
+      "id": 10667,
+      "name": "Diesel - Blue Button-Neck Wrinkled Boiled Knit Turtleneck",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "jacket_coat"
+    },
+    {
+      "id": 10668,
+      "name": "Diesel - Blue Knitted Floral Motif Jumpsuit",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "blazer_suit"
+    },
+    {
+      "id": 10696,
+      "name": "Diesel - Navy Chain Card Holder",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 6,
+      "itemType": "jewelry"
+    },
+    {
+      "id": 10747,
+      "name": "OUR LEGACY - Black Supporter Organizer Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 10838,
+      "name": "Dries Van Noten - Red & Blue Floral Blouse",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "shirt"
+    },
+    {
+      "id": 10850,
+      "name": "MM6 Maison Margiela - Brown Suede Anatomic Travel Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10855,
+      "name": "MM6 Maison Margiela - Brown Anatomic Numeric Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10856,
+      "name": "MM6 Maison Margiela - Pink Anatomic Numeric Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10859,
+      "name": "MM6 Maison Margiela - Beige Ballet Calf Hair Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10869,
+      "name": "MM6 Maison Margiela - Silver Triangle Zip Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 10871,
+      "name": "MM6 Maison Margiela - Khaki Numeric Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 10898,
+      "name": "MM6 Maison Margiela - Navy Knit Dickey Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "jacket_coat"
+    },
+    {
+      "id": 10899,
+      "name": "MM6 Maison Margiela - Navy Knit Beanie",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "jacket_coat"
+    },
+    {
+      "id": 10903,
+      "name": "MM6 Maison Margiela - Navy Knit Beanie",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "jacket_coat"
+    },
+    {
+      "id": 10904,
+      "name": "MM6 Maison Margiela - Black Brushed Knit Neck Warmer",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "jacket_coat"
+    },
+    {
+      "id": 10905,
+      "name": "MM6 Maison Margiela - Red Brushed Knit Neck Warmer",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "jacket_coat"
+    },
+    {
+      "id": 10973,
+      "name": "JACQUEMUS - Black 'Les Ballets' Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 10978,
+      "name": "JACQUEMUS - Khaki 'The Canotiers' Boat Shoes",
+      "dbCategoryId": 1,
+      "correctedCategoryId": 5,
+      "itemType": "small_leather"
+    },
+    {
+      "id": 11119,
+      "name": "Valentino Garavani - Medium Panthea Chevron Nappa Shoulder Bag",
+      "dbCategoryId": 3,
+      "correctedCategoryId": 2,
+      "itemType": "trousers"
+    },
+    {
+      "id": 11122,
+      "name": "Valentino Garavani - Black Jean Patchwork Medium Tote",
+      "dbCategoryId": 3,
+      "correctedCategoryId": 2,
+      "itemType": "trousers"
+    },
+    {
+      "id": 11129,
+      "name": "Valentino Garavani - Black Panthea Small Shoulder Bag",
+      "dbCategoryId": 3,
+      "correctedCategoryId": 2,
+      "itemType": "trousers"
+    },
+    {
+      "id": 11130,
+      "name": "Valentino Garavani - Beige Rockstud Flat Medium Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 11131,
+      "name": "Valentino Garavani - Beige Rockstud Suede Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 11143,
+      "name": "Valentino Garavani - Black Knitted Cashmere Head Scarf",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "jacket_coat"
+    },
+    {
+      "id": 11153,
+      "name": "Burberry - Black Highgate Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 11173,
+      "name": "Burberry - Brown Horseshoe Pouch",
+      "dbCategoryId": 1,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 11176,
+      "name": "Burberry - Beige Mini Horseshoe Backpack​",
+      "dbCategoryId": 1,
+      "correctedCategoryId": 3,
+      "itemType": "messenger_tote"
+    },
+    {
+      "id": 11179,
+      "name": "Burberry - Beige Horseshoe Pouch",
+      "dbCategoryId": 1,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 11204,
+      "name": "Bottega Veneta - Pink & Khaki Rosa Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 11209,
+      "name": "Bottega Veneta - Brown Rosa Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 11210,
+      "name": "Bottega Veneta - Burgundy Rosa Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 11217,
+      "name": "Bottega Veneta - Beige Solstice Phone Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 11226,
+      "name": "Bottega Veneta - Gold Sardine Oval Glasses",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 4,
+      "itemType": "sunglasses"
+    },
+    {
+      "id": 11243,
+      "name": "Bottega Veneta - Black Soft Aviator Glasses",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 4,
+      "itemType": "sunglasses"
+    },
+    {
+      "id": 11248,
+      "name": "Bottega Veneta - Black Wool Knit Beanie",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "jacket_coat"
+    },
+    {
+      "id": 11262,
+      "name": "ALAÏA - Brown Criss Cross Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 11263,
+      "name": "ALAÏA - Black Merino Shearling Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 11264,
+      "name": "ALAÏA - White Neo Vienne Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 11265,
+      "name": "ALAÏA - Burgundy Vienne Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 11292,
+      "name": "ALAÏA - Black Off-Shoulder Wool Bodysuit",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "blazer_suit"
+    },
+    {
+      "id": 11293,
+      "name": "ALAÏA - Black Crewneck Wool Bodysuit",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "blazer_suit"
+    },
+    {
+      "id": 11294,
+      "name": "ALAÏA - Gray Halter Neck Rib Knit Tank Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11403,
+      "name": "master-piece - Black No.02870-L Sling Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 11430,
+      "name": "master-piece - Black Progress Coating ver. 2WAY Backpack",
+      "dbCategoryId": 3,
+      "correctedCategoryId": 2,
+      "itemType": "jacket_coat"
+    },
+    {
+      "id": 11443,
+      "name": "master-piece - Indigo FULLCOUNT Edition Collaboration Series Denim Backpack",
+      "dbCategoryId": 3,
+      "correctedCategoryId": 2,
+      "itemType": "trousers"
+    },
+    {
+      "id": 11444,
+      "name": "master-piece - Black Gloss Briefcase",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "messenger_tote"
+    },
+    {
+      "id": 11445,
+      "name": "master-piece - Black Rise ver.2 3WAY M Briefcase",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "messenger_tote"
+    },
+    {
+      "id": 11492,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Taupe Dot Knit Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "jacket_coat"
+    },
+    {
+      "id": 11666,
+      "name": "Thom Browne - Blue Armband Oxford Shirt",
+      "dbCategoryId": 1,
+      "correctedCategoryId": 2,
+      "itemType": "shirt"
+    },
+    {
+      "id": 11681,
+      "name": "Thom Browne - White Oxford Grosgrain Placket Shirt",
+      "dbCategoryId": 1,
+      "correctedCategoryId": 2,
+      "itemType": "shirt"
+    },
+    {
+      "id": 11683,
+      "name": "Thom Browne - White Oxford Grosgrain Placket Short Sleeve Shirt",
+      "dbCategoryId": 1,
+      "correctedCategoryId": 2,
+      "itemType": "shirt"
+    },
+    {
+      "id": 11685,
+      "name": "Thom Browne - White Oxford Grosgrain Placket Shirt Dress",
+      "dbCategoryId": 1,
+      "correctedCategoryId": 2,
+      "itemType": "shirt"
+    },
+    {
+      "id": 11686,
+      "name": "Thom Browne - White Oxford Supersized Armbands Shirt",
+      "dbCategoryId": 1,
+      "correctedCategoryId": 2,
+      "itemType": "shirt"
+    },
+    {
+      "id": 11753,
+      "name": "Maison Margiela - White Tabi New Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 11754,
+      "name": "Maison Margiela - Gray Tabi Crackle Flower Print Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 11758,
+      "name": "Maison Margiela - Taupe Tabi New Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 11759,
+      "name": "Maison Margiela - Tan Tabi New Ballerina Flats",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
+    },
+    {
+      "id": 11774,
+      "name": "Maison Margiela - Black 5AC Beauty Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 11830,
+      "name": "TOM FORD - Brown Tejus Minimal Line Wristlet Slim Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 11831,
+      "name": "TOM FORD - Brown Suede & Soft Leather Wristlet Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 11865,
+      "name": "BOSS - Black Removable Shoulder Strap Document Briefcase",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "messenger_tote"
+    },
+    {
+      "id": 11866,
+      "name": "BOSS - Black Logo Lettering Grained Briefcase",
+      "dbCategoryId": 6,
+      "correctedCategoryId": 3,
+      "itemType": "messenger_tote"
+    },
+    {
+      "id": 11867,
+      "name": "BOSS - Brown Logo Lettering Grained Briefcase",
+      "dbCategoryId": 6,
+      "correctedCategoryId": 3,
+      "itemType": "messenger_tote"
+    },
+    {
+      "id": 11879,
+      "name": "BOSS - Black Grained Leather Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 11880,
+      "name": "BOSS - Black Coated Canvas Bag",
+      "dbCategoryId": 3,
+      "correctedCategoryId": 2,
+      "itemType": "jacket_coat"
+    },
+    {
+      "id": 11881,
+      "name": "BOSS - Black Coated Canvas Bag",
+      "dbCategoryId": 3,
+      "correctedCategoryId": 2,
+      "itemType": "jacket_coat"
+    },
+    {
+      "id": 11883,
+      "name": "BOSS - Black Embossed Logo Document Briefcase",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "messenger_tote"
+    },
+    {
+      "id": 11884,
+      "name": "BOSS - Black Leather Embossed Logo Envelope Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 11887,
+      "name": "BOSS - Brown Grained Leather Briefcase",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "messenger_tote"
+    }
+  ]
+}

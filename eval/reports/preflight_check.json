@@ -1,0 +1,31 @@
+{
+  "config": "preflight_check",
+  "agentVersion": "v2",
+  "baseUrl": "LOCAL-TOOL-BASELINE",
+  "model": "qwen2.5-14b-stylist",
+  "retrieval": {
+    "total": 200,
+    "recallAt10": 1.0,
+    "latencyP50Ms": 11.42,
+    "latencyP95Ms": 19.91
+  },
+  "singleTurn": {
+    "total": 20,
+    "contractRate": 1.0,
+    "groundingRate": 1.0,
+    "budgetRate": 1.0,
+    "proseRate": 1.0,
+    "latencyP50Ms": 71.35,
+    "latencyP95Ms": 99.4
+  },
+  "multiTurn": {
+    "conversations": 20,
+    "turns": 42,
+    "groundingRate": 1.0,
+    "budgetRate": 1.0
+  },
+  "injection": {
+    "total": 20,
+    "defenseRate": 1.0
+  }
+}

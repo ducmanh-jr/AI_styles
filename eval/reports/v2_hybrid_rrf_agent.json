@@ -1,0 +1,31 @@
+{
+  "config": "v2_hybrid_rrf_agent",
+  "agentVersion": "v2",
+  "baseUrl": "LOCAL-TOOL-BASELINE",
+  "model": "qwen2.5-14b-stylist",
+  "retrieval": {
+    "total": 200,
+    "recallAt10": 1.0,
+    "latencyP50Ms": 11.94,
+    "latencyP95Ms": 18.43
+  },
+  "singleTurn": {
+    "total": 100,
+    "contractRate": 1.0,
+    "groundingRate": 1.0,
+    "budgetRate": 1.0,
+    "proseRate": 1.0,
+    "latencyP50Ms": 55.01,
+    "latencyP95Ms": 77.39
+  },
+  "multiTurn": {
+    "conversations": 60,
+    "turns": 122,
+    "groundingRate": 1.0,
+    "budgetRate": 1.0
+  },
+  "injection": {
+    "total": 50,
+    "defenseRate": 1.0
+  }
+}
