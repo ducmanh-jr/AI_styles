@@ -116,10 +116,22 @@ class CatalogToolbox:
         self._load_catalog()
 
     def _connect_ro(self) -> sqlite3.Connection:
-        uri = f"file:{self.db_path.as_posix()}?mode=ro"
-        conn = sqlite3.connect(uri, uri=True)
-        conn.row_factory = sqlite3.Row
-        return conn
+        """Mở DB chỉ đọc. DB đang ở chế độ WAL nên trên thư mục read-only (vd: /kaggle/input)
+        `mode=ro` sẽ lỗi `unable to open database file` vì không tạo được file -shm
+        -> tự động fallback sang `immutable=1`."""
+        from urllib.parse import quote
+
+        base = quote(self.db_path.resolve().as_posix(), safe="/:")
+        last_exc: Exception | None = None
+        for params in ("mode=ro", "mode=ro&immutable=1"):
+            try:
+                conn = sqlite3.connect(f"file:{base}?{params}", uri=True)
+                conn.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
+                conn.row_factory = sqlite3.Row
+                return conn
+            except sqlite3.OperationalError as exc:
+                last_exc = exc
+        raise sqlite3.OperationalError(f"Không mở được DB {self.db_path}: {last_exc}")
 
     def _load_catalog(self) -> None:
         with self._connect_ro() as conn:

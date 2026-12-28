@@ -279,6 +279,7 @@ class HybridCatalogRetriever:
         size: Optional[str] = None,
         in_stock_only: bool = True,
         limit: int = 10,
+        exclude_ids: Optional[set[int]] = None,
     ) -> list[dict[str, Any]]:
         brand_norm = _strip(brand.lower().strip()) if brand else None
         color_norm = _strip(color.lower().strip()) if color else None
@@ -288,6 +289,8 @@ class HybridCatalogRetriever:
         pool: list[CatalogItem] = []
         for item in self.tb._items:
             eff_cat = self._effective_category(item)
+            if exclude_ids and item.id in exclude_ids:
+                continue
             if in_stock_only and item.stock_quantity <= 0:
                 continue
             if category_id is not None and eff_cat != category_id:
@@ -351,7 +354,13 @@ class HybridCatalogRetriever:
         )
         results = []
         for pid in sorted_pids[: max(1, min(limit, 30))]:
-            summary = self.tb._to_summary(self.tb._by_id[pid])
+            item = self.tb._by_id[pid]
+            summary = self.tb._to_summary(item)
+            # DB có sản phẩm sai danh mục (vd: váy nằm trong "Túi Xách") -> trả về danh mục đã hiệu chỉnh
+            eff_cat = self._effective_category(item)
+            if eff_cat != summary.get("categoryId"):
+                summary["categoryId"] = eff_cat
+                summary["categoryName"] = CATEGORIES.get(eff_cat, summary.get("categoryName"))
             summary["rrfScore"] = round(rrf_scores[pid], 5)
             results.append(summary)
         return results

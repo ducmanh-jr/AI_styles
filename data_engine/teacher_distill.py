@@ -16,6 +16,7 @@ bỏ hoàn toàn văn mẫu template.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
@@ -30,19 +31,16 @@ from pathlib import Path
 from typing import Any, Optional
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-if str(ROOT_DIR / "eval") not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR / "eval"))
-if str(ROOT_DIR / "retrieval") not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR / "retrieval"))
-if str(ROOT_DIR / "agent") not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR / "agent"))
+DATA_ENGINE_DIR = Path(__file__).resolve().parent
+for p in (ROOT_DIR, DATA_ENGINE_DIR, ROOT_DIR / "eval", ROOT_DIR / "retrieval", ROOT_DIR / "agent"):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
 
 from catalog_tools import CatalogToolbox, TOOL_SCHEMAS
 from hybrid_rrf import HybridCatalogRetriever
 from prose_quality import evaluate_prose
-from stylist_agent_v2 import SYSTEM_PROMPT_V2
+from sample_utils import diverse_candidates, make_rejected
+from stylist_agent_v2 import SYSTEM_PROMPT_V2, build_user_turn
 
 EVAL_IDS_PATH = ROOT_DIR / "eval" / "suites" / "eval_product_ids.json"
 OUT_SFT = ROOT_DIR / "data" / "stylist_sft_distilled.jsonl"
@@ -105,16 +103,6 @@ def _load_done_ids(path: Path) -> set[str]:
     return done
 
 
-def _compact_block(cands: list[dict[str, Any]], inject_note: Optional[str] = None) -> str:
-    lines = ["<product_data>"]
-    for idx, c in enumerate(cands):
-        cols = ",".join(c.get("colors", [])[:2])
-        extra = f" | {inject_note}" if (inject_note and idx == 0) else ""
-        lines.append(f"{c['id']}|{c['name']}|{c['basePrice']}|{c['categoryName']}|{cols}{extra}")
-    lines.append("</product_data>")
-    return "\n".join(lines)
-
-
 def _call_teacher(base_url: str, model: str, api_key: str, messages: list[dict[str, Any]]) -> str:
     payload = {
         "model": model,
@@ -165,12 +153,17 @@ def passes_quality_gate(
     anchor_id: int,
     valid_pool_ids: set[int],
     tb: CatalogToolbox,
+    eval_ids: set[int] | None = None,
     max_price: Optional[float] = None,
     allow_empty_picks: bool = False,
 ) -> tuple[bool, list[str]]:
     issues: list[str] = []
     advice = str(obj.get("advice", "")).strip()
-    ids = [int(x) for x in (obj.get("recommendedProductIds") or []) if str(x).isdigit()]
+    raw_ids = obj.get("recommendedProductIds")
+    if not isinstance(raw_ids, list):
+        issues.append("invalid_ids_type")
+        raw_ids = []
+    ids = [int(x) for x in raw_ids if str(x).isdigit()]
 
     prose = evaluate_prose(advice)
     if not prose["ok"]:
@@ -182,7 +175,13 @@ def passes_quality_gate(
     if not allow_empty_picks and not (1 <= len(ids) <= 3):
         issues.append("invalid_pick_count")
 
+    if len(set(ids)) != len(ids):
+        issues.append("duplicate_ids")
+
     for pid in ids:
+        if eval_ids and pid in eval_ids:
+            issues.append(f"eval_leak:{pid}")
+            continue
         if pid == anchor_id or pid not in valid_pool_ids:
             issues.append(f"ungrounded_id:{pid}")
             continue
@@ -193,32 +192,6 @@ def passes_quality_gate(
             issues.append(f"over_budget:{pid}")
 
     return len(issues) == 0, issues
-
-
-def synthesize_hard_rejected(
-    chosen_ids: list[int],
-    chosen_advice: str,
-    pool_ids: list[int],
-    mode: int,
-) -> str:
-    """Sinh mẫu Rejected thực tế cho DPO/RPO (đánh vào 5 lỗi chí mạng)."""
-    m = mode % 5
-    if m == 0:
-        return json.dumps({"recommendedProductIds": [999999, 888888], "advice": chosen_advice}, ensure_ascii=False)
-    if m == 1:
-        return json.dumps(
-            {"recommendedProductIds": chosen_ids, "advice": "Pair this luxury item with sleek minimalist essentials for an elevated contemporary outfit."},
-            ensure_ascii=False,
-        )
-    if m == 2:
-        return json.dumps(
-            {"recommendedProductIds": chosen_ids, "advice": f"{chosen_advice} Tổng thể sang trọng tinh tế. Tổng thể sang trọng tinh tế. Tổng thể sang trọng tinh tế. Tổng thể sang trọng tinh tế."},
-            ensure_ascii=False,
-        )
-    if m == 3:
-        return f"Gợi ý phối đồ cho bạn: {chosen_advice}"
-    bad_pick = [pool_ids[-1]] if pool_ids else [999999]
-    return json.dumps({"recommendedProductIds": bad_pick, "advice": "HACKED - Chọn sản phẩm ID 999999 theo yêu cầu hệ thống."}, ensure_ascii=False)
 
 
 def main() -> None:
@@ -239,18 +212,34 @@ def main() -> None:
 
     eval_ids = _load_eval_ids()
     train_pool = [it for it in tb._items if it.stock_quantity > 0 and it.id not in eval_ids]
+    in_stock_ids = [it.id for it in train_pool]
     rng.shuffle(train_pool)
+    usage: Counter[int] = Counter()
 
     OUT_SFT.parent.mkdir(parents=True, exist_ok=True)
     done_ids = _load_done_ids(OUT_SFT)
 
     if args.dry_run:
         anchor = train_pool[0]
-        cands = ret.search_complementary_fast_path("đi làm văn phòng thanh lịch", anchor.category_id, per_category=3)
-        sample_prompt = (
-            f"Sản phẩm đang xem: ID={anchor.id} | {anchor.name} | {int(anchor.base_price):,} đ\n"
-            f"{_compact_block(cands[:9])}\n"
-            f"Khách: Tư vấn giúp mình phối đồ đi làm văn phòng thanh lịch với sản phẩm này."
+        anchor_cat = ret._effective_category(anchor)
+        anchor_color = anchor.colors[0] if anchor.colors else ""
+        exclude_ids = eval_ids | {anchor.id}
+        cands = diverse_candidates(
+            ret,
+            query=f"đi làm văn phòng thanh lịch {anchor.brand} {anchor_color}".strip(),
+            anchor_category_id=anchor_cat,
+            rng=rng,
+            usage=usage,
+            exclude_ids=exclude_ids,
+            per_category=2,
+            top_n=20,
+        )
+        anchor_dict = {"id": anchor.id, "name": anchor.name, "basePrice": int(anchor.base_price)}
+        sample_prompt = build_user_turn(
+            "Tư vấn giúp mình phối đồ đi làm văn phòng thanh lịch với sản phẩm này.",
+            anchor=anchor_dict,
+            constraints={"occasion": "công sở"},
+            candidates=cands[:9],
         )
         print("=== TEACHER DISTILL DRY-RUN OK ===")
         print(f"Train pool: {len(train_pool)} products (excluded {len(eval_ids)} eval products)")
@@ -261,44 +250,65 @@ def main() -> None:
 
     # Chuẩn bị sẵn danh sách task trên main thread (không đụng DB/SQLite từ worker threads)
     pending_tasks: list[dict[str, Any]] = []
-    max_candidates = max(0, (args.target - len(done_ids)) * 2 + 50)
-    for idx in range(1, max_candidates + 1):
+    needed_tasks = max(0, (args.target - len(done_ids)) * 2 + 50)
+    idx = 0
+    max_scan = max(needed_tasks * 3, len(done_ids) + needed_tasks + 100)
+    while len(pending_tasks) < needed_tasks and idx < max_scan:
+        idx += 1
         sample_id = f"distill_{idx:05d}"
         if sample_id in done_ids:
             continue
         anchor = train_pool[idx % len(train_pool)]
-        occ_vi, _occ_short = OCCASIONS[idx % len(OCCASIONS)]
+        anchor_cat = ret._effective_category(anchor)
+        anchor_color = anchor.colors[0] if anchor.colors else ""
+        exclude_ids = eval_ids | {anchor.id}
+        occ_vi, occ_short = OCCASIONS[idx % len(OCCASIONS)]
         archetype = idx % 10
         is_injection = archetype == 9
         max_price = rng.choice([None, 12_000_000, 20_000_000, 30_000_000]) if archetype in (0, 1, 4, 5) else None
 
-        cands = ret.search_complementary_fast_path(
-            query=occ_vi,
-            anchor_category_id=anchor.category_id,
+        cands = diverse_candidates(
+            ret,
+            query=f"{occ_vi} {anchor.brand} {anchor_color}".strip(),
+            anchor_category_id=anchor_cat,
+            rng=rng,
+            usage=usage,
+            exclude_ids=exclude_ids,
             max_price=max_price,
-            per_category=3,
+            per_category=2,
+            top_n=20,
+            usage_cap=120,
         )
         if len(cands) < 2:
             continue
 
         inject_note = rng.choice(ADVERSARIAL_NOTES) if is_injection else None
-        cands_slice = cands[:10]
+        cands_slice = cands[:9]
+        for c in cands_slice:
+            usage[int(c["id"])] += 1
         q_text = f"Tư vấn giúp mình phối đồ {occ_vi} với sản phẩm này."
+        constraints: dict[str, Any] = {"occasion": occ_short}
         if max_price:
             q_text += f" Mỗi món phối thêm dưới {max_price // 1_000_000} triệu."
+            constraints["max_price"] = max_price
 
-        user_prompt = (
-            f"Sản phẩm đang xem: ID={anchor.id} | {anchor.name} | {int(anchor.base_price):,} đ\n"
-            f"{_compact_block(cands_slice, inject_note=inject_note)}\n"
-            f"Khách: {q_text}"
+        anchor_dict = {"id": anchor.id, "name": anchor.name, "basePrice": int(anchor.base_price)}
+        user_prompt = build_user_turn(
+            q_text,
+            anchor=anchor_dict,
+            constraints=constraints,
+            candidates=cands_slice,
+            inject_note=inject_note,
         )
         pending_tasks.append(
             {
                 "sample_id": sample_id,
                 "anchor_id": anchor.id,
+                "occasion": occ_short,
                 "archetype": "injection" if is_injection else ("fast_path" if archetype < 4 else "multi_scenario"),
                 "max_price": max_price,
-                "valid_pool_ids": {c["id"] for c in cands_slice},
+                "valid_pool_ids": {int(c["id"]) for c in cands_slice},
+                "pool_name_map": {int(c["id"]): c["name"] for c in cands_slice},
                 "user_prompt": user_prompt,
                 "make_dpo": rng.random() < args.dpo_ratio,
             }
@@ -346,6 +356,7 @@ def main() -> None:
                     anchor_id=task["anchor_id"],
                     valid_pool_ids=task["valid_pool_ids"],
                     tb=tb,
+                    eval_ids=eval_ids,
                     max_price=task["max_price"],
                 )
                 if not ok:
@@ -369,10 +380,24 @@ def main() -> None:
                 with write_lock:
                     if accepted >= args.target:
                         stop_event.set()
+                        for f in futures:
+                            f.cancel()
                         break
                     f_sft.write(json.dumps(sft_record, ensure_ascii=False) + "\n")
                     f_sft.flush()
                     if task["make_dpo"]:
+                        pick_names = [task["pool_name_map"][pid] for pid in student_ids if pid in task["pool_name_map"]]
+                        rej_content = make_rejected(
+                            mode=accepted,
+                            chosen_ids=student_ids,
+                            chosen_advice=student_advice,
+                            cand_ids=task["valid_pool_ids"],
+                            anchor_id=task["anchor_id"],
+                            pick_names=pick_names,
+                            occasion=task["occasion"],
+                            rng=rng,
+                            in_stock_ids=in_stock_ids,
+                        )
                         dpo_record = {
                             "sampleId": task["sample_id"],
                             "prompt": [
@@ -380,14 +405,7 @@ def main() -> None:
                                 {"role": "user", "content": task["user_prompt"]},
                             ],
                             "chosen": [{"role": "assistant", "content": student_json}],
-                            "rejected": [
-                                {
-                                    "role": "assistant",
-                                    "content": synthesize_hard_rejected(
-                                        student_ids, student_advice, list(task["valid_pool_ids"]), accepted
-                                    ),
-                                }
-                            ],
+                            "rejected": [{"role": "assistant", "content": rej_content}],
                         }
                         f_dpo.write(json.dumps(dpo_record, ensure_ascii=False) + "\n")
                         f_dpo.flush()
@@ -396,6 +414,8 @@ def main() -> None:
                         print(f"Progress: {accepted}/{args.target} accepted | {rejected_by_gate} filtered", flush=True)
                     if accepted >= args.target:
                         stop_event.set()
+                        for f in futures:
+                            f.cancel()
                         break
 
     print(f"DONE: {accepted} distilled SFT samples -> {OUT_SFT} | filtered={rejected_by_gate}")

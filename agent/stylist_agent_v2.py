@@ -52,6 +52,35 @@ NGUYÊN TẮC BẮT BUỘC:
 5. Trả về DUY NHẤT JSON hợp lệ (không bọc ```json), đặt `recommendedProductIds` TRƯỚC `advice` để hiện card sớm:
 {"recommendedProductIds": [123, 456], "advice": "Lời tư vấn tiếng Việt..."}"""
 
+HISTORY_WINDOW = 4  # Số message lịch sử giữ lại (2 lượt) để không vượt --max-model-len
+
+
+def compact_candidate_block(candidates: list[dict[str, Any]], inject_note: Optional[str] = None) -> str:
+    """Khối <product_data> DÙNG CHUNG cho data engine (train) và agent (serve) — tránh lệch phân phối prompt."""
+    lines = ["<product_data>"]
+    for idx, c in enumerate(candidates):
+        cols = ",".join(c.get("colors", [])[:2])
+        extra = f" | {inject_note}" if (inject_note and idx == 0) else ""
+        lines.append(f"{c['id']}|{c['name']}|{int(c['basePrice'])}|{c['categoryName']}|{cols}{extra}")
+    lines.append("</product_data>")
+    return "\n".join(lines)
+
+
+def build_user_turn(
+    query: str,
+    anchor: Optional[dict[str, Any]] = None,
+    constraints: Optional[dict[str, Any]] = None,
+    candidates: Optional[list[dict[str, Any]]] = None,
+    inject_note: Optional[str] = None,
+) -> str:
+    """Định dạng tin nhắn user DÙNG CHUNG cho train và serve."""
+    block = f"Ràng buộc hiện tại: {json.dumps(constraints or {}, ensure_ascii=False)}\n"
+    if anchor:
+        block += f"Sản phẩm đang xem: ID={anchor['id']} | {anchor['name']} | {int(anchor['basePrice']):,} đ\n"
+    if candidates is not None:
+        block += compact_candidate_block(candidates, inject_note=inject_note) + "\n"
+    return f"{block}Khách: {query}"
+
 
 def sanitize_untrusted_text(text: str, max_len: int = 300) -> str:
     """Lớp 1 chống Prompt Injection: loại bỏ lệnh độc khỏi mô tả/ghi chú trước khi đưa vào model."""
@@ -159,12 +188,7 @@ class StylistAgentV2:
         self._sessions.pop(session_id, None)
 
     def _compact_candidate_block(self, candidates: list[dict[str, Any]]) -> str:
-        lines = ["<product_data>"]
-        for c in candidates:
-            cols = ",".join(c.get("colors", [])[:2])
-            lines.append(f"{c['id']}|{c['name']}|{c['basePrice']}|{c['categoryName']}|{cols}")
-        lines.append("</product_data>")
-        return "\n".join(lines)
+        return compact_candidate_block(candidates)
 
     def _call_llm(self, messages: list[dict[str, Any]], use_tools: bool) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -270,16 +294,16 @@ class StylistAgentV2:
         turn_type: str,
         tool_trace: list[dict[str, Any]],
     ) -> Optional[AgentV2Result]:
-        context_block = f"Ràng buộc hiện tại: {json.dumps(state.constraints, ensure_ascii=False)}\n"
-        if anchor:
-            context_block += f"Sản phẩm đang xem: ID={anchor['id']} | {anchor['name']} | {anchor['basePrice']:,} đ\n"
-        if use_fast_path:
-            context_block += self._compact_candidate_block(candidates)
-
+        user_content = build_user_turn(
+            clean_query,
+            anchor=anchor,
+            constraints=state.constraints,
+            candidates=candidates if use_fast_path else None,
+        )
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM_PROMPT_V2},
-            *state.messages[-8:],
-            {"role": "user", "content": f"{context_block}\nKhách: {clean_query}"},
+            *state.messages[-HISTORY_WINDOW:],
+            {"role": "user", "content": user_content},
         ]
 
         steps = 1 if use_fast_path else (self.max_tool_steps + 1)
@@ -299,9 +323,17 @@ class StylistAgentV2:
                     fn_name = fn.get("name", "")
                     try:
                         parsed_args = json.loads(fn.get("arguments") or "{}")
-                    except json.JSONDecodeError:
+                        # Model đôi khi sinh arguments bị encode 2 lần (chuỗi JSON trong chuỗi)
+                        if isinstance(parsed_args, str):
+                            parsed_args = json.loads(parsed_args)
+                    except (json.JSONDecodeError, TypeError):
                         parsed_args = {}
-                    out = self._execute_tool(fn_name, parsed_args)
+                    if not isinstance(parsed_args, dict):
+                        parsed_args = {}
+                    try:
+                        out = self._execute_tool(fn_name, parsed_args)
+                    except (KeyError, ValueError, TypeError) as exc:
+                        out = {"error": f"Tham số tool không hợp lệ: {exc}"}
                     tool_trace.append({"tool": fn_name, "args": parsed_args})
                     messages.append(
                         {
@@ -319,7 +351,7 @@ class StylistAgentV2:
             prose = evaluate_prose(advice)
             if advice and prose["ok"]:
                 state.last_recommended_ids = [p["id"] for p in valid_products]
-                state.messages.append({"role": "user", "content": clean_query})
+                state.messages.append({"role": "user", "content": user_content})
                 state.messages.append({"role": "assistant", "content": raw})
                 return AgentV2Result(
                     recommendation=advice,
@@ -427,8 +459,24 @@ class StylistAgentV2:
             advice = "Hiện kho chưa có sản phẩm khớp chính xác trong tầm giá hoặc bộ lọc này. Bạn có muốn nới nhẹ ngân sách để mình tìm phương án gần nhất không?"
 
         state.last_recommended_ids = [p["id"] for p in picks]
-        state.messages.append({"role": "user", "content": clean_query})
-        state.messages.append({"role": "assistant", "content": advice})
+        # Lưu lịch sử đúng định dạng như dữ liệu train (user có ngữ cảnh, assistant là JSON)
+        state.messages.append(
+            {
+                "role": "user",
+                "content": build_user_turn(
+                    clean_query,
+                    anchor=anchor,
+                    constraints=state.constraints,
+                    candidates=candidates if path_name == "fast_path" else None,
+                ),
+            }
+        )
+        state.messages.append(
+            {
+                "role": "assistant",
+                "content": json.dumps({"recommendedProductIds": state.last_recommended_ids, "advice": advice}, ensure_ascii=False),
+            }
+        )
         return AgentV2Result(
             recommendation=advice,
             is_fallback=True,
