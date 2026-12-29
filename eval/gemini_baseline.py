@@ -28,7 +28,7 @@ if str(ROOT_DIR) not in sys.path:
 if str(EVAL_DIR) not in sys.path:
     sys.path.insert(0, str(EVAL_DIR))
 
-from catalog_tools import CatalogToolbox
+from core.catalog_tools import CatalogToolbox
 from prose_quality import evaluate_prose
 
 SUITES_DIR = EVAL_DIR / "suites"

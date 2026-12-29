@@ -14,9 +14,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
-_LOCAL_DB_PATH = Path(__file__).resolve().parent / "data" / "fashion_mall.db"
+_ROOT_DIR = Path(__file__).resolve().parent.parent
+_LOCAL_DB_PATH = _ROOT_DIR / "data" / "fashion_mall.db"
 _PROJECT_DB_PATH = (
-    Path(__file__).resolve().parent.parent
+    _ROOT_DIR.parent
     / "backend"
     / "src"
     / "Ecommerce.API"

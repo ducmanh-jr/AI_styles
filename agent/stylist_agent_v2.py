@@ -28,7 +28,7 @@ if str(ROOT_DIR / "eval") not in sys.path:
 if str(ROOT_DIR / "retrieval") not in sys.path:
     sys.path.insert(0, str(ROOT_DIR / "retrieval"))
 
-from catalog_tools import CatalogToolbox, TOOL_SCHEMAS
+from core.catalog_tools import CatalogToolbox, TOOL_SCHEMAS
 from hybrid_rrf import HybridCatalogRetriever
 from prose_quality import evaluate_prose
 

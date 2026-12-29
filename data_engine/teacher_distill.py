@@ -36,7 +36,7 @@ for p in (ROOT_DIR, DATA_ENGINE_DIR, ROOT_DIR / "eval", ROOT_DIR / "retrieval", 
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-from catalog_tools import CatalogToolbox, TOOL_SCHEMAS
+from core.catalog_tools import CatalogToolbox, TOOL_SCHEMAS
 from hybrid_rrf import HybridCatalogRetriever
 from prose_quality import evaluate_prose
 from sample_utils import diverse_candidates, make_rejected

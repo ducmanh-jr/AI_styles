@@ -19,7 +19,7 @@ if str(ROOT_DIR) not in sys.path:
 if str(ROOT_DIR / "retrieval") not in sys.path:
     sys.path.insert(0, str(ROOT_DIR / "retrieval"))
 
-from catalog_tools import CatalogToolbox
+from core.catalog_tools import CatalogToolbox
 from hybrid_rrf import HybridCatalogRetriever
 
 HARD_EVAL_PATH = Path(__file__).resolve().parent / "suites" / "retrieval_queries_hard.jsonl"

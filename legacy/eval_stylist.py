@@ -9,10 +9,15 @@ Bộ Eval đo chất lượng AI Stylist Agent theo mục tiêu dự án:
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
-from catalog_tools import CatalogToolbox
-from stylist_agent import StylistAgent
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from core.catalog_tools import CatalogToolbox
+from agent.stylist_agent_v1 import StylistAgent
 
 TEST_CASES = [
     {"product_id": 4162, "query": "Phối đồ đi làm văn phòng thanh lịch", "max_price": None},

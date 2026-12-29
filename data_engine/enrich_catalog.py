@@ -23,7 +23,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from catalog_tools import CATEGORIES, CatalogItem, CatalogToolbox
+from core.catalog_tools import CATEGORIES, CatalogItem, CatalogToolbox
 
 OUT_PATH = ROOT_DIR / "data" / "catalog_enriched.jsonl"
 MISCLASS_REPORT = ROOT_DIR / "data" / "misclassified_categories.json"

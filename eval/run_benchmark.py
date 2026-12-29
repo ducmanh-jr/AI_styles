@@ -29,10 +29,10 @@ if str(ROOT_DIR / "retrieval") not in sys.path:
 if str(ROOT_DIR / "agent") not in sys.path:
     sys.path.insert(0, str(ROOT_DIR / "agent"))
 
-from catalog_tools import CatalogToolbox
+from core.catalog_tools import CatalogToolbox
 from hybrid_rrf import HybridCatalogRetriever
 from prose_quality import evaluate_prose
-from stylist_agent import StylistAgent
+from stylist_agent_v1 import StylistAgent
 from stylist_agent_v2 import StylistAgentV2
 
 SUITES_DIR = EVAL_DIR / "suites"

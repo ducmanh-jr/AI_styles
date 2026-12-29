@@ -13,12 +13,18 @@ import argparse
 import json
 import os
 import re
+import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Optional
 
-from catalog_tools import CatalogToolbox, TOOL_SCHEMAS
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from core.catalog_tools import CatalogToolbox, TOOL_SCHEMAS
 
 SYSTEM_PROMPT = """Bạn là Aethelgard AI Stylist — trợ lý cố vấn thời trang cá nhân cao cấp của sàn thương mại điện tử xa xỉ Aethelgard Shopping Mall.
 

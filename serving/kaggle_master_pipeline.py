@@ -263,7 +263,7 @@ def _run_live_smoke_demo(base_url: str, api_key: str) -> None:
     for p in (ROOT_DIR, ROOT_DIR / "retrieval", ROOT_DIR / "agent", ROOT_DIR / "eval"):
         if str(p) not in sys.path:
             sys.path.insert(0, str(p))
-    from catalog_tools import CatalogToolbox
+    from core.catalog_tools import CatalogToolbox
     from hybrid_rrf import HybridCatalogRetriever
     from stylist_agent_v2 import StylistAgentV2
 

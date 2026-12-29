@@ -12,13 +12,18 @@ from __future__ import annotations
 
 import json
 import random
+import sys
 from pathlib import Path
 from typing import Any
 
-from catalog_tools import CATEGORIES, CatalogItem, CatalogToolbox, TOOL_SCHEMAS
-from stylist_agent import SYSTEM_PROMPT
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
-OUT_DIR = Path(__file__).resolve().parent / "data"
+from core.catalog_tools import CATEGORIES, CatalogItem, CatalogToolbox, TOOL_SCHEMAS
+from agent.stylist_agent_v1 import SYSTEM_PROMPT
+
+OUT_DIR = ROOT_DIR / "data"
 
 OCCASIONS = [
     ("đi làm văn phòng thanh lịch", "smart casual", ["áo", "quần", "blazer", "oxford", "túi"]),

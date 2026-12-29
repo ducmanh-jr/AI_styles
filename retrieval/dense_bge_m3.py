@@ -19,7 +19,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from catalog_tools import CatalogToolbox
+from core.catalog_tools import CatalogToolbox
 
 DATA_DIR = ROOT_DIR / "data"
 ENRICHED_PATH = DATA_DIR / "catalog_enriched.jsonl"

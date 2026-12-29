@@ -26,7 +26,7 @@ if str(ROOT_DIR) not in sys.path:
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from catalog_tools import CATEGORIES, CatalogItem, CatalogToolbox
+from core.catalog_tools import CATEGORIES, CatalogItem, CatalogToolbox
 from dense_bge_m3 import DenseBgeM3Searcher
 
 ENRICHED_PATH = ROOT_DIR / "data" / "catalog_enriched.jsonl"
