@@ -1,19 +1,19 @@
 {
-  "totalMismatches": 230,
+  "totalMismatches": 237,
   "samples": [
+    {
+      "id": 10095,
+      "name": "Vivienne Westwood - Black Francis Monkstraps",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "loafer_oxford"
+    },
     {
       "id": 10121,
       "name": "Vivienne Westwood - Blue Wash Pouch",
       "dbCategoryId": 5,
       "correctedCategoryId": 3,
       "itemType": "clutch_mini"
-    },
-    {
-      "id": 10126,
-      "name": "Vivienne Westwood - Khaki Small Flat Zip Clutch",
-      "dbCategoryId": 3,
-      "correctedCategoryId": 1,
-      "itemType": "heel_sandal"
     },
     {
       "id": 10138,
@@ -23,67 +23,25 @@
       "itemType": "clutch_mini"
     },
     {
+      "id": 10145,
+      "name": "Vivienne Westwood - Black Rocky Satchel",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "messenger_tote"
+    },
+    {
       "id": 10155,
       "name": "Vivienne Westwood - Black Charm Frame Purse",
       "dbCategoryId": 5,
-      "correctedCategoryId": 4,
-      "itemType": "sunglasses"
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
     },
     {
       "id": 10168,
       "name": "Vivienne Westwood - Black Jane Frame Purse",
       "dbCategoryId": 5,
-      "correctedCategoryId": 4,
-      "itemType": "sunglasses"
-    },
-    {
-      "id": 10201,
-      "name": "Vivienne Westwood - Khaki Flat Card Holder",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 1,
-      "itemType": "heel_sandal"
-    },
-    {
-      "id": 10213,
-      "name": "Vivienne Westwood - Red Flat Card Holder",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 1,
-      "itemType": "heel_sandal"
-    },
-    {
-      "id": 10214,
-      "name": "Vivienne Westwood - Pink Flat Card Holder",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 1,
-      "itemType": "heel_sandal"
-    },
-    {
-      "id": 10228,
-      "name": "Vivienne Westwood - Black Flat Card Holder",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 1,
-      "itemType": "heel_sandal"
-    },
-    {
-      "id": 10229,
-      "name": "Vivienne Westwood - Khaki Flat Card Holder",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 1,
-      "itemType": "heel_sandal"
-    },
-    {
-      "id": 10230,
-      "name": "Vivienne Westwood - Red Flat Card Holder",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 1,
-      "itemType": "heel_sandal"
-    },
-    {
-      "id": 10231,
-      "name": "Vivienne Westwood - Pink Flat Card Holder",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 1,
-      "itemType": "heel_sandal"
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
     },
     {
       "id": 10246,
@@ -114,11 +72,11 @@
       "itemType": "clutch_mini"
     },
     {
-      "id": 10280,
-      "name": "LEMAIRE - Brown Large Croissant Coated Cotton Bag",
-      "dbCategoryId": 3,
+      "id": 10335,
+      "name": "LEMAIRE - Black V-Neck Top",
+      "dbCategoryId": 5,
       "correctedCategoryId": 2,
-      "itemType": "jacket_coat"
+      "itemType": "tshirt"
     },
     {
       "id": 10348,
@@ -149,11 +107,32 @@
       "itemType": "heel_sandal"
     },
     {
+      "id": 10365,
+      "name": "A.P.C. - Khaki Recuperation Satchel",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "messenger_tote"
+    },
+    {
+      "id": 10369,
+      "name": "A.P.C. - Khaki Trek Satchel",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "messenger_tote"
+    },
+    {
       "id": 10388,
       "name": "A.P.C. - Brown Neige Clou Pouch",
       "dbCategoryId": 5,
       "correctedCategoryId": 3,
       "itemType": "clutch_mini"
+    },
+    {
+      "id": 10425,
+      "name": "A.P.C. - Black Trek Satchel",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "messenger_tote"
     },
     {
       "id": 10432,
@@ -191,34 +170,6 @@
       "itemType": "clutch_mini"
     },
     {
-      "id": 10544,
-      "name": "The North Face - Yellow Base Camp Rolling Thunder 28 Suitcase",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 2,
-      "itemType": "blazer_suit"
-    },
-    {
-      "id": 10547,
-      "name": "The North Face - Black Base Camp Rolling Thunder 36 Suitcase",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 2,
-      "itemType": "blazer_suit"
-    },
-    {
-      "id": 10578,
-      "name": "The North Face - Black Base Camp Voyager 28L Roller Suitcase",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 2,
-      "itemType": "blazer_suit"
-    },
-    {
-      "id": 10591,
-      "name": "The North Face - Black Base Camp Voyager 29 Roller Suitcase",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 2,
-      "itemType": "blazer_suit"
-    },
-    {
       "id": 10667,
       "name": "Diesel - Blue Button-Neck Wrinkled Boiled Knit Turtleneck",
       "dbCategoryId": 5,
@@ -230,14 +181,28 @@
       "name": "Diesel - Blue Knitted Floral Motif Jumpsuit",
       "dbCategoryId": 5,
       "correctedCategoryId": 2,
-      "itemType": "blazer_suit"
+      "itemType": "dress"
     },
     {
-      "id": 10696,
-      "name": "Diesel - Navy Chain Card Holder",
+      "id": 10678,
+      "name": "Diesel - Blue Treated Denim Cap",
+      "dbCategoryId": 2,
+      "correctedCategoryId": 5,
+      "itemType": "small_leather"
+    },
+    {
+      "id": 10694,
+      "name": "Diesel - Blue Quilted Denim Purse Wallet",
+      "dbCategoryId": 2,
+      "correctedCategoryId": 5,
+      "itemType": "small_leather"
+    },
+    {
+      "id": 10726,
+      "name": "OUR LEGACY - Khaki Cigarr Slippers",
       "dbCategoryId": 5,
-      "correctedCategoryId": 6,
-      "itemType": "jewelry"
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
     },
     {
       "id": 10747,
@@ -300,35 +265,7 @@
       "name": "MM6 Maison Margiela - Navy Knit Dickey Top",
       "dbCategoryId": 5,
       "correctedCategoryId": 2,
-      "itemType": "jacket_coat"
-    },
-    {
-      "id": 10899,
-      "name": "MM6 Maison Margiela - Navy Knit Beanie",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 2,
-      "itemType": "jacket_coat"
-    },
-    {
-      "id": 10903,
-      "name": "MM6 Maison Margiela - Navy Knit Beanie",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 2,
-      "itemType": "jacket_coat"
-    },
-    {
-      "id": 10904,
-      "name": "MM6 Maison Margiela - Black Brushed Knit Neck Warmer",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 2,
-      "itemType": "jacket_coat"
-    },
-    {
-      "id": 10905,
-      "name": "MM6 Maison Margiela - Red Brushed Knit Neck Warmer",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 2,
-      "itemType": "jacket_coat"
+      "itemType": "tshirt"
     },
     {
       "id": 10973,
@@ -338,39 +275,25 @@
       "itemType": "heel_sandal"
     },
     {
-      "id": 10978,
-      "name": "JACQUEMUS - Khaki 'The Canotiers' Boat Shoes",
-      "dbCategoryId": 1,
+      "id": 11023,
+      "name": "JACQUEMUS - Blue 'The de-Nîmes denim' Bucket Hat",
+      "dbCategoryId": 2,
       "correctedCategoryId": 5,
       "itemType": "small_leather"
     },
     {
-      "id": 11119,
-      "name": "Valentino Garavani - Medium Panthea Chevron Nappa Shoulder Bag",
-      "dbCategoryId": 3,
-      "correctedCategoryId": 2,
-      "itemType": "trousers"
-    },
-    {
-      "id": 11122,
-      "name": "Valentino Garavani - Black Jean Patchwork Medium Tote",
-      "dbCategoryId": 3,
-      "correctedCategoryId": 2,
-      "itemType": "trousers"
-    },
-    {
-      "id": 11129,
-      "name": "Valentino Garavani - Black Panthea Small Shoulder Bag",
-      "dbCategoryId": 3,
-      "correctedCategoryId": 2,
-      "itemType": "trousers"
+      "id": 11040,
+      "name": "Common Projects - Brown Suede Slippers",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 1,
+      "itemType": "heel_sandal"
     },
     {
       "id": 11130,
       "name": "Valentino Garavani - Beige Rockstud Flat Medium Pouch",
       "dbCategoryId": 5,
-      "correctedCategoryId": 1,
-      "itemType": "heel_sandal"
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
     },
     {
       "id": 11131,
@@ -378,13 +301,6 @@
       "dbCategoryId": 5,
       "correctedCategoryId": 3,
       "itemType": "clutch_mini"
-    },
-    {
-      "id": 11143,
-      "name": "Valentino Garavani - Black Knitted Cashmere Head Scarf",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 2,
-      "itemType": "jacket_coat"
     },
     {
       "id": 11153,
@@ -457,13 +373,6 @@
       "itemType": "sunglasses"
     },
     {
-      "id": 11248,
-      "name": "Bottega Veneta - Black Wool Knit Beanie",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 2,
-      "itemType": "jacket_coat"
-    },
-    {
       "id": 11262,
       "name": "ALAÏA - Brown Criss Cross Ballerina Flats",
       "dbCategoryId": 5,
@@ -492,20 +401,6 @@
       "itemType": "heel_sandal"
     },
     {
-      "id": 11292,
-      "name": "ALAÏA - Black Off-Shoulder Wool Bodysuit",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 2,
-      "itemType": "blazer_suit"
-    },
-    {
-      "id": 11293,
-      "name": "ALAÏA - Black Crewneck Wool Bodysuit",
-      "dbCategoryId": 5,
-      "correctedCategoryId": 2,
-      "itemType": "blazer_suit"
-    },
-    {
       "id": 11294,
       "name": "ALAÏA - Gray Halter Neck Rib Knit Tank Top",
       "dbCategoryId": 5,
@@ -518,20 +413,6 @@
       "dbCategoryId": 5,
       "correctedCategoryId": 3,
       "itemType": "clutch_mini"
-    },
-    {
-      "id": 11430,
-      "name": "master-piece - Black Progress Coating ver. 2WAY Backpack",
-      "dbCategoryId": 3,
-      "correctedCategoryId": 2,
-      "itemType": "jacket_coat"
-    },
-    {
-      "id": 11443,
-      "name": "master-piece - Indigo FULLCOUNT Edition Collaboration Series Denim Backpack",
-      "dbCategoryId": 3,
-      "correctedCategoryId": 2,
-      "itemType": "trousers"
     },
     {
       "id": 11444,
@@ -548,11 +429,123 @@
       "itemType": "messenger_tote"
     },
     {
+      "id": 11448,
+      "name": "master-piece - Black Progress Coating ver. 3WAY Briefcase",
+      "dbCategoryId": 2,
+      "correctedCategoryId": 3,
+      "itemType": "messenger_tote"
+    },
+    {
+      "id": 11450,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Navy Monthly Colors September Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11458,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Gray Basics Turtleneck Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11459,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Black Monthly Colors September Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11460,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Gray Basics Turtleneck Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11461,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Gray Basics Turtleneck Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11472,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Multicolor 'Surpise!' Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11473,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Gray Mellow Pleats Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11476,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Blue Monthly Colors October Turtleneck Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11479,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Gray Basics Turtleneck Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11480,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Orange Monthly Colors September Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11481,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Beige Monthly Colors October Turtleneck Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11485,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Gray Basics Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11486,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Gray Basics Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11489,
+      "name": "PLEATS PLEASE ISSEY MIYAKE - Black Leap Top",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 2,
+      "itemType": "tshirt"
+    },
+    {
       "id": 11492,
       "name": "PLEATS PLEASE ISSEY MIYAKE - Taupe Dot Knit Top",
       "dbCategoryId": 5,
       "correctedCategoryId": 2,
-      "itemType": "jacket_coat"
+      "itemType": "tshirt"
+    },
+    {
+      "id": 11638,
+      "name": "Off-White - White Bookish Scarf Poplin Overshirt",
+      "dbCategoryId": 2,
+      "correctedCategoryId": 5,
+      "itemType": "small_leather"
     },
     {
       "id": 11666,
@@ -580,7 +573,7 @@
       "name": "Thom Browne - White Oxford Grosgrain Placket Shirt Dress",
       "dbCategoryId": 1,
       "correctedCategoryId": 2,
-      "itemType": "shirt"
+      "itemType": "dress"
     },
     {
       "id": 11686,
@@ -667,20 +660,6 @@
       "itemType": "clutch_mini"
     },
     {
-      "id": 11880,
-      "name": "BOSS - Black Coated Canvas Bag",
-      "dbCategoryId": 3,
-      "correctedCategoryId": 2,
-      "itemType": "jacket_coat"
-    },
-    {
-      "id": 11881,
-      "name": "BOSS - Black Coated Canvas Bag",
-      "dbCategoryId": 3,
-      "correctedCategoryId": 2,
-      "itemType": "jacket_coat"
-    },
-    {
       "id": 11883,
       "name": "BOSS - Black Embossed Logo Document Briefcase",
       "dbCategoryId": 5,
@@ -700,6 +679,27 @@
       "dbCategoryId": 5,
       "correctedCategoryId": 3,
       "itemType": "messenger_tote"
+    },
+    {
+      "id": 11888,
+      "name": "BOSS - Black Grained Leather Briefcase",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "messenger_tote"
+    },
+    {
+      "id": 11890,
+      "name": "BOSS - Black Twill Pouch",
+      "dbCategoryId": 5,
+      "correctedCategoryId": 3,
+      "itemType": "clutch_mini"
+    },
+    {
+      "id": 11913,
+      "name": "Ottolinger - Gray Strapped Baggy Suit Trousers",
+      "dbCategoryId": 3,
+      "correctedCategoryId": 2,
+      "itemType": "trousers"
     }
   ]
 }
