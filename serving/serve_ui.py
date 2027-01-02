@@ -436,7 +436,7 @@ class VllmProgressParser:
         if "cudagraph" not in self._seen and (
             "Capturing CUDA graphs" in clean
             or "Graph capturing finished" in clean
-            or "cudagraph" in clean.lower() and "warmup" in clean.lower()
+            or ("cudagraph" in clean.lower() and "warmup" in clean.lower() and "enginecore" not in clean.lower())
             or "Compiling a graph" in clean
         ):
             self._seen.add("cudagraph")
@@ -470,7 +470,7 @@ class LiveFeedParser:
         else:
             self.err_requests += 1
 
-        if not self.include_health and path == "/health":
+        if not self.include_health and path in ("/health", "/favicon.ico"):
             return None
 
         now = datetime.now().strftime("%H:%M:%S")

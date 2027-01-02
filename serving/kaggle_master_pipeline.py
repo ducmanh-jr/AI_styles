@@ -345,7 +345,7 @@ def run_serve_self_checks(
     if model_name not in ids:
         raise RuntimeError(f"Model '{model_name}' chưa xuất hiện trong /v1/models: {ids}")
     passed += 1
-    ui.stage_sub(f"✓ /v1/models            {model_name} sẵn sàng ({ms:.0f} ms)", last=not do_warmup)
+    ui.stage_sub(f"✓ /v1/models            {model_name} sẵn sàng ({ms:.0f} ms)")
 
     # 3. Optional 1-token warmup ping
     if do_warmup:
@@ -364,7 +364,7 @@ def run_serve_self_checks(
         if st != 200:
             raise RuntimeError(f"/v1/chat/completions warmup trả mã HTTP {st}")
         passed += 1
-        ui.stage_sub(f"✓ /v1/chat/completions  warmup 1 token · {ms:,.0f} ms", last=True)
+        ui.stage_sub(f"✓ /v1/chat/completions  warmup 1 token · {ms:,.0f} ms")
 
     return passed, total, time.perf_counter() - t0
 
@@ -622,6 +622,7 @@ def cmd_serve(adapter_dir: str, port: int = 8000) -> None:
         ui.stage_bar(95)
 
         # [5/5] Self-check
+        ui.stage_header(5, 5, "Tự kiểm tra toàn luồng (Self-Check)...")
         try:
             passed, total, sc_sec = run_serve_self_checks(port, api_key, model_name, ui, do_warmup=do_warmup)
         except Exception as exc:
@@ -638,7 +639,7 @@ def cmd_serve(adapter_dir: str, port: int = 8000) -> None:
                 repo_dir=ROOT_DIR,
             )
             raise SystemExit(1)
-        ui.stage_header(5, 5, "Tự kiểm tra toàn luồng (Self-Check)...", f"đạt ({passed}/{total} · {sc_sec:.1f}s)")
+        ui.stage_sub(f"Kết quả: đạt ({passed}/{total} · {sc_sec:.1f}s)", last=True)
         ui.stage_bar(100)
 
         # Dashboard sẵn sàng
