@@ -385,6 +385,22 @@ def _terminate_proc(proc: subprocess.Popen | None, timeout_s: int = 15) -> None:
         pass
 
 
+def _get_stylist_api_key() -> tuple[str, str]:
+    """Lấy STYLIST_LLM_API_KEY từ biến môi trường hoặc Kaggle Secrets (trả về (key, source))."""
+    key = os.getenv("STYLIST_LLM_API_KEY", "").strip()
+    if key:
+        return key, "env"
+    try:
+        from kaggle_secrets import UserSecretsClient  # type: ignore
+
+        secret = UserSecretsClient().get_secret("STYLIST_LLM_API_KEY")
+        if secret and str(secret).strip():
+            return str(secret).strip(), "kaggle_secrets"
+    except Exception:
+        pass
+    return "", ""
+
+
 def cmd_serve(adapter_dir: str, port: int = 8000) -> None:
     import signal
 
@@ -401,15 +417,27 @@ def cmd_serve(adapter_dir: str, port: int = 8000) -> None:
         redact_secrets,
     )
 
-    api_key = os.getenv("STYLIST_LLM_API_KEY", "").strip()
-    if not api_key:
-        raise RuntimeError(
-            "Bắt buộc đặt biến môi trường STYLIST_LLM_API_KEY (từ Kaggle Secrets) trước khi mở Cloudflare Tunnel!"
-        )
-
-    model_name = "qwen2.5-14b-stylist"
     log_mode = get_serve_log_mode()
     ui = ServeUI(mode=log_mode)
+    api_key, _ = _get_stylist_api_key()
+    if not api_key:
+        msg = (
+            "Thiếu STYLIST_LLM_API_KEY. Hãy chọn 1 trong 2 cách:\n"
+            "  1) Thêm Secret tên 'STYLIST_LLM_API_KEY' trong Kaggle (Add-ons -> Secrets) rồi bật cho notebook.\n"
+            "  2) Hoặc truyền trực tiếp: !export STYLIST_LLM_API_KEY=\"<key>\" && curl -fsSL https://raw.githubusercontent.com/ducmanh-jr/AI_styles/main/boot.sh | sh -s -- serve"
+        )
+        if log_mode == "debug":
+            raise RuntimeError(msg)
+        ui.emit_error_report(
+            step_label="1/5",
+            pct=15,
+            exit_code=1,
+            error_message=msg,
+            repo_dir=ROOT_DIR,
+        )
+        raise SystemExit(1)
+
+    model_name = "qwen2.5-14b-stylist"
     tmp_dir = Path("/tmp") if Path("/tmp").exists() else Path.cwd()
     vllm_log = tmp_dir / "aethelgard_vllm.log"
     cf_log = tmp_dir / "aethelgard_cloudflared.log"
