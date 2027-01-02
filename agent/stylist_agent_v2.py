@@ -238,21 +238,52 @@ class StylistAgentV2:
         payload: dict[str, Any] = {
             "model": self.model,
             "messages": messages,
-            "temperature": 0.35,
+            "temperature": 0.15,
             "max_tokens": 512,
         }
         if use_tools:
             payload["tools"] = TOOL_SCHEMAS
             payload["tool_choice"] = "auto"
+        else:
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "stylist_reply",
+                    "strict": True,
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "recommendedProductIds": {
+                                "type": "array",
+                                "items": {"type": "integer"},
+                                "maxItems": 3,
+                            },
+                            "advice": {"type": "string"},
+                        },
+                        "required": ["recommendedProductIds", "advice"],
+                        "additionalProperties": False,
+                    },
+                },
+            }
 
-        req = urllib.request.Request(
-            f"{self.base_url}/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=45) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+        def _send(body: dict[str, Any]) -> dict[str, Any]:
+            req = urllib.request.Request(
+                f"{self.base_url}/chat/completions",
+                data=json.dumps(body).encode("utf-8"),
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=55) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+
+        try:
+            return _send(payload)
+        except urllib.error.HTTPError as exc:
+            # Nếu server không hỗ trợ json_schema (HTTP 400/422), thử lại không kèm response_format
+            if not use_tools and exc.code in (400, 422):
+                payload.pop("response_format", None)
+                return _send(payload)
+            raise
 
     def _execute_tool(
         self,
@@ -535,6 +566,22 @@ class StylistAgentV2:
                 return str(obj["advice"]).strip(), ids
         except (json.JSONDecodeError, ValueError, TypeError):
             pass
+
+        # Fallback regex nếu model sinh lỗi 1 ký tự trong mảng ID (VD: [12 six8, 13226])
+        if '"advice"' in cleaned:
+            m_adv = re.search(r'"advice"\s*:\s*"((?:\\.|[^"\\])*)"', cleaned, re.DOTALL)
+            if m_adv:
+                try:
+                    advice_txt = json.loads(f'"{m_adv.group(1)}"').strip()
+                except Exception:
+                    advice_txt = m_adv.group(1).strip()
+                ids: list[int] = []
+                m_ids = re.search(r'"recommendedProductIds"\s*:\s*\[([^\]]*)\]', cleaned, re.DOTALL)
+                if m_ids:
+                    ids = [int(x) for x in re.findall(r"\b\d{3,8}\b", m_ids.group(1))]
+                if advice_txt:
+                    return advice_txt, ids
+            return "", []
         return cleaned, []
 
     def _grounded_fallback(

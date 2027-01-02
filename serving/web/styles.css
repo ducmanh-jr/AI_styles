@@ -594,18 +594,23 @@ html, body {
 }
 .chip:hover { border-color: #d2c6f1; color: #5f4aa9; background: #f5f2fd; }
 .chip:active { transform: scale(0.96); }
-.input-row { display: flex; gap: 8px; align-items: center; }
+.input-row { display: flex; gap: 8px; align-items: flex-end; }
 .chat-input {
   flex: 1;
-  border-radius: 9999px;
+  border-radius: 20px;
   border: 1px solid #e6e1f2;
   background: #fff;
   color: var(--text-main);
   font-size: 13.5px;
+  line-height: 1.45;
   padding: 9px 16px;
-  font-family: var(--font);
+  min-height: 40px;
+  max-height: 112px;
+  resize: none;
+  overflow-y: hidden;
+  font-family: inherit;
   outline: none;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .chat-input:focus { border-color: #b7a6e8; box-shadow: 0 0 0 3px rgba(133, 113, 204, 0.12); }
 

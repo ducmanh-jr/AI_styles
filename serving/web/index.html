@@ -64,7 +64,7 @@
 
           <div id="chipsRow" class="chips-row"></div>
           <form id="chatForm" class="input-row">
-            <input id="chatInput" class="chat-input" placeholder="Mô tả dịp mặc, phong cách, ngân sách hoặc size mong muốn..." autocomplete="off" />
+            <textarea id="chatInput" class="chat-input" rows="1" placeholder="Mô tả dịp mặc, phong cách, ngân sách hoặc size mong muốn..." autocomplete="off"></textarea>
             <button type="submit" id="sendBtn" class="btn-primary">Gửi</button>
           </form>
         </section>
@@ -433,14 +433,15 @@
         </div>`;
       } else {
         box.innerHTML = state.turns.map((t, idx) => `<div class="turn">
-          <div class="bubble-user">${esc(t.query)}</div>
-          <div class="bubble-ai${t.isMaintenance ? ' maint' : ''}">${esc(t.advice)}</div>
-          ${t.picks && t.picks.length ? renderCards(t.picks, idx) : ''}
-        </div>`).join('') + (state.sending ? `<div class="bubble-ai"><span class="thinking"><span class="t-dot"></span><span class="t-dot" style="animation-delay:.16s"></span><span class="t-dot" style="animation-delay:.32s"></span>Đang phối đồ và kiểm tra tồn kho...</span></div>` : '');
-        box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+          <div class="bubble-user">${esc(t.query).replace(/\n/g, '<br />')}</div>
+          ${t.pending
+            ? `<div class="bubble-ai"><span class="thinking"><span class="t-dot"></span><span class="t-dot" style="animation-delay:.16s"></span><span class="t-dot" style="animation-delay:.32s"></span>Đang tư vấn và phối đồ...</span></div>`
+            : `<div class="bubble-ai${t.isMaintenance ? ' maint' : ''}">${esc(t.advice)}</div>${t.picks && t.picks.length ? renderCards(t.picks, idx) : ''}`}
+        </div>`).join('');
+        requestAnimationFrame(() => { box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }); });
       }
       const chips = state.turns.length ? CHIPS_NEXT : CHIPS_FIRST;
-      document.getElementById('chipsRow').innerHTML = chips.map((c) => `<button type="button" class="chip" data-act="send_prompt" data-prompt="${esc(c)}">${esc(c)}</button>`).join('');
+      document.getElementById('chipsRow').innerHTML = chips.map((c) => `<button type="button" class="chip" data-act="send_prompt" data-prompt="${esc(c)}"${state.sending ? ' disabled' : ''}>${esc(c)}</button>`).join('');
     };
 
     const renderAll = () => {
@@ -464,25 +465,45 @@
       renderAll();
     };
 
+    const chatInputEl = document.getElementById('chatInput');
+    const resizeChatInput = () => {
+      chatInputEl.style.height = 'auto';
+      const next = Math.min(chatInputEl.scrollHeight, 112);
+      chatInputEl.style.height = Math.max(40, next) + 'px';
+      chatInputEl.style.overflowY = chatInputEl.scrollHeight > 112 ? 'auto' : 'hidden';
+    };
+    chatInputEl.addEventListener('input', resizeChatInput);
+    chatInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendChat(chatInputEl.value);
+      }
+    });
+
     const sendChat = async (text) => {
       const q = (text || '').trim();
       if (!q || state.sending) return;
       state.detail = null; state.checkoutOpen = false; state.picker = null; state.profileOpen = false;
       renderPopover();
       state.sending = true;
-      document.getElementById('chatInput').value = '';
-      document.getElementById('sendBtn').disabled = true;
+      chatInputEl.value = '';
+      resizeChatInput();
+      const sendBtn = document.getElementById('sendBtn');
+      sendBtn.disabled = true;
+      // Hiển thị ngay câu hỏi của người dùng + dấu chờ đang tư vấn (optimistic UI)
+      const turnIdx = state.turns.length;
+      state.turns.push({ query: q, advice: '', picks: [], pending: true, isMaintenance: false });
       renderAll();
       try {
         const res = await api('/api/ai/chat', { sessionId: state.sessionId, query: q, anchorId: state.anchorId, profile: state.profile });
         setLevelDash(res.level2Online);
         state.constraints = res.constraints || {};
-        state.turns.push({ query: q, advice: res.advice, picks: res.picks || [], isMaintenance: Boolean(res.isMaintenance) });
+        state.turns[turnIdx] = { query: q, advice: res.advice, picks: res.picks || [], pending: false, isMaintenance: Boolean(res.isMaintenance) };
       } catch {
-        state.turns.push({ query: q, advice: 'Hệ thống đang bảo trì, vui lòng quay lại sau.', picks: [], isMaintenance: true });
+        state.turns[turnIdx] = { query: q, advice: 'Hệ thống đang bảo trì, vui lòng quay lại sau.', picks: [], pending: false, isMaintenance: true };
       } finally {
         state.sending = false;
-        document.getElementById('sendBtn').disabled = false;
+        sendBtn.disabled = false;
         renderAll();
       }
     };
