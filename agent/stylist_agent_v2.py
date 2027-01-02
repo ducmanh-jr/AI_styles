@@ -117,6 +117,23 @@ _SIMPLE_SHOP_PAT = re.compile(
 )
 
 
+_COLLECTION_INFO_PAT = re.compile(
+    r"(bộ\s+sưu\s+tập|collection|cùng\s+dòng|dòng\s+nào|mẫu\s+nào|thuộc\s+dòng|cùng\s+mẫu)",
+    re.IGNORECASE,
+)
+_COLLECTION_ASK_PAT = re.compile(
+    r"(là\s+gì|tên\s+gì|nào|có\s+những|gồm\s+những|thuộc|xem|giới\s+thiệu|kể)",
+    re.IGNORECASE,
+)
+
+
+def _is_collection_info_query(clean_query: str) -> bool:
+    low = (clean_query or "").lower().strip()
+    if not low or _COMPLEX_QUESTION_PAT.search(low):
+        return False
+    return bool(_COLLECTION_INFO_PAT.search(low) and _COLLECTION_ASK_PAT.search(low))
+
+
 def _can_level1_answer(
     clean_query: str,
     constraints: dict[str, Any],
@@ -366,6 +383,53 @@ class StylistAgentV2:
         anchor_gender = anchor.get("gender") if anchor else None
         target_gender = effective_gender(profile, anchor_gender)
         tool_trace: list[dict[str, Any]] = []
+
+        # Trả lời chính xác 100% từ dữ liệu thật khi khách hỏi về bộ sưu tập / dòng sản phẩm đang xem
+        if anchor and _is_collection_info_query(clean_query):
+            from core.collection_matcher import compute_collection_starter
+
+            picks, section_label, hidden_more = compute_collection_starter(
+                self.tb,
+                self.retriever,
+                int(anchor["id"]),
+                profile=profile,
+                expand_all=False,
+            )
+            col_name = (anchor.get("collectionName") or "").strip()
+            brand_name = (anchor.get("brand") or "").strip()
+            header = f"Sản phẩm **{anchor['name']}**"
+            if col_name and brand_name:
+                header = f"Sản phẩm {anchor['name']} thuộc bộ sưu tập {col_name} của thương hiệu {brand_name}."
+            elif col_name:
+                header = f"Sản phẩm {anchor['name']} thuộc bộ sưu tập {col_name}."
+            elif brand_name:
+                header = f"Sản phẩm {anchor['name']} thuộc nhà mốt {brand_name}."
+            else:
+                header = f"Sản phẩm {anchor['name']} thuộc danh mục {anchor.get('categoryName') or 'thời trang tuyển chọn'}."
+
+            if "cùng mẫu" in section_label.lower() and picks:
+                names = ", ".join(p["name"] for p in picks[:4])
+                more_note = f" và còn {hidden_more} món khác" if hidden_more > 0 else ""
+                advice = f"{header} Trong kho hiện có các món phối kèm cùng dòng nổi bật: {names}{more_note}."
+            elif picks:
+                names = ", ".join(p["name"] for p in picks[:3])
+                advice = f"{header} Hiện tại chưa có thêm món khác cùng tên dòng riêng; bạn có thể phối đồng bộ cùng: {names}."
+            else:
+                advice = header
+
+            tool_trace.append({"tool": "collection_info", "label": section_label, "count": len(picks)})
+            state.last_recommended_ids = [int(p["id"]) for p in picks]
+            state.messages.append({"role": "user", "content": f"Khách: {clean_query}"})
+            state.messages.append({"role": "assistant", "content": advice})
+            return AgentV2Result(
+                recommendation=advice,
+                is_fallback=False,
+                recommended_products=picks[:6],
+                path_used="fast_path",
+                turn_type="collection_info",
+                constraints=dict(state.constraints),
+                tool_trace=tool_trace,
+            )
 
         # Gộp hồ sơ tùy chọn vào constraints gửi model/fallback (KHÔNG ghi đè ràng buộc khách vừa gõ trực tiếp)
         eff_max_price = state.constraints.get("max_price")

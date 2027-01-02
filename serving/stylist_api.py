@@ -281,7 +281,7 @@ def api_chat(req: ChatRequest):
     eff_url = (cfg.get("base_url") or "").strip()
     is_lvl2_online = False
     if eff_url:
-        h_res = check_connection_cached(eff_url, cfg.get("api_key", DEFAULT_API_KEY), cfg.get("model", DEFAULT_MODEL), timeout=2.5, ttl_seconds=30.0)
+        h_res = check_connection_cached(eff_url, cfg.get("api_key", DEFAULT_API_KEY), cfg.get("model", DEFAULT_MODEL), timeout=6.0, ttl_seconds=30.0)
         is_lvl2_online = h_res["status"] == "online"
 
     agent = _get_agent(eff_url if is_lvl2_online else "", cfg.get("api_key", DEFAULT_API_KEY), cfg.get("model", DEFAULT_MODEL))
@@ -310,7 +310,7 @@ def api_chat(req: ChatRequest):
         "isMaintenance": is_maint,
         "picks": picks,
         "constraints": dict(res.constraints or {}),
-        "level2Online": is_lvl2_online and not res.is_fallback,
+        "level2Online": is_lvl2_online and (not res.is_fallback or res.turn_type == "collection_info"),
         "latencyMs": latency_ms,
     }
 

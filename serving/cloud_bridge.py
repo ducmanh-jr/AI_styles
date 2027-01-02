@@ -162,8 +162,11 @@ def check_connection_cached(
     now = time.monotonic()
     with _HEALTH_CACHE_LOCK:
         cached = _HEALTH_CACHE.get(key)
-        if cached and (now - cached[0]) < ttl_seconds:
-            return cached[1]
+        if cached:
+            cached_ts, cached_res = cached
+            eff_ttl = ttl_seconds if cached_res.get("status") == "online" else min(ttl_seconds, 5.0)
+            if (now - cached_ts) < eff_ttl:
+                return cached_res
     res = check_connection(raw_url, api_key=api_key, expected_model=expected_model, timeout=timeout)
     with _HEALTH_CACHE_LOCK:
         _HEALTH_CACHE[key] = (time.monotonic(), res)
