@@ -53,10 +53,52 @@ run_quiet() {
     fi
 }
 
+# Chạy lệnh dài (như pip install vllm) ở chế độ nền, mỗi 15s báo 1 dòng ngắn kèm gói mới nhất
+run_quiet_live() {
+    step_name="$1"
+    label="$2"
+    shift 2
+    t0="$(date +%s)"
+    if [ "$SERVE_LOG" = "clean" ]; then
+        printf '      ├─ %s...\n' "$label"
+    fi
+    "$@" >>"$BOOT_LOG" 2>&1 &
+    pid=$!
+    last_tick="$t0"
+    while kill -0 "$pid" 2>/dev/null; do
+        sleep 3
+        now="$(date +%s)"
+        if [ "$SERVE_LOG" = "clean" ] && [ $((now - last_tick)) -ge 15 ]; then
+            last_tick="$now"
+            elapsed=$((now - t0))
+            hint="$(grep -E '^(Collecting|Downloading|Installing collected|Successfully built)' "$BOOT_LOG" 2>/dev/null | tail -n 1 | cut -c1-56 || true)"
+            if [ -n "$hint" ]; then
+                printf '      │  ... (%ss) %s\n' "$elapsed" "$hint"
+            else
+                printf '      │  ... đang xử lý (%ss)\n' "$elapsed"
+            fi
+        fi
+    done
+    if wait "$pid"; then
+        dur=$(( $(date +%s) - t0 ))
+        if [ "$SERVE_LOG" = "clean" ]; then
+            printf '      ├─ %s: xong (%ss)\n' "$label" "$dur"
+        fi
+    else
+        rc=$?
+        boot_error_report "$step_name" "$rc" "Lệnh thất bại: $*"
+    fi
+}
+
 if [ "$CLEAN_SERVE" -eq 0 ]; then
     echo "=== [Aethelgard AI_styles Boot] repo=$REPO_URL branch=$BRANCH mode=$MODE ==="
+else
+    if [ "$SERVE_LOG" = "clean" ]; then
+        printf 'Đang đồng bộ mã nguồn từ %s...\n' "$REPO_URL"
+    fi
 fi
 
+# 1. Đồng bộ repo (chỉ ~2 giây)
 if [ ! -d "$TARGET_DIR/.git" ]; then
     rm -rf "$TARGET_DIR"
     if [ "$CLEAN_SERVE" -eq 1 ]; then
@@ -81,15 +123,40 @@ fi
 cd "$TARGET_DIR"
 export FASHION_MALL_DB_PATH="$TARGET_DIR/data/fashion_mall.db"
 
-DEPS_STATUS="đã có sẵn"
+# 2. Nếu CLEAN_SERVE: in Header 3 dòng + GPU check NGAY LẬP TỨC (trước khi pip chạy 2-3 phút!)
+if [ "$CLEAN_SERVE" -eq 1 ]; then
+    if [ "${SKIP_GPU_CHECK:-0}" != "1" ]; then
+        if ! command -v nvidia-smi >/dev/null 2>&1 || ! nvidia-smi >/dev/null 2>&1; then
+            boot_error_report "1/5" 1 "Không phát hiện GPU CUDA. Vào Kaggle Settings -> Accelerator -> chọn GPU T4 x2 rồi chạy lại."
+        fi
+    fi
+
+    export SERVE_LOG
+    export AI_STYLES_START_TS="$START_TS"
+    export AI_STYLES_HEADER_SHOWN=1
+    python -c '
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path("serving")))
+from serve_ui import ServeUI, read_env_info, read_git_info, read_gpu_info
+ui = ServeUI()
+git_info = read_git_info(Path("."))
+gpu_info = read_gpu_info()
+commit = git_info["commit"]
+gpu_summary = gpu_info["summary"]
+ui.print_header(git_info, read_env_info(), gpu_info)
+ui.stage_header(1, 5, "Đồng bộ mã nguồn & môi trường...")
+ui.stage_sub(f"Mã nguồn:   đã cập nhật mới nhất ({commit})")
+ui.stage_sub(f"GPU check:  {gpu_summary}")
+'
+fi
+
+# 3. Cài đặt phụ thuộc & cloudflared (hiển thị tiến độ trực tiếp khi chạy lần đầu!)
 if [ ! -f "/tmp/.ai_styles_deps_ok" ]; then
-    DEPS_STATUS="đã cài mới"
     if [ "$CLEAN_SERVE" -eq 1 ]; then
-        run_quiet "1/5" pip install -q --upgrade pip
-        run_quiet "1/5" pip install -q -r "$TARGET_DIR/requirements.txt"
+        run_quiet_live "1/5" "Cài thư viện (vllm, transformers, ...) lần đầu ~2-3 phút" sh -c 'pip install -q --upgrade pip && pip install -r "'"$TARGET_DIR"'/requirements.txt"'
         if ! command -v cloudflared >/dev/null 2>&1; then
-            run_quiet "1/5" curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /usr/local/bin/cloudflared
-            run_quiet "1/5" chmod +x /usr/local/bin/cloudflared
+            run_quiet_live "1/5" "Tải cloudflared" sh -c 'curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /usr/local/bin/cloudflared && chmod +x /usr/local/bin/cloudflared'
         fi
     else
         echo ">>> Installing dependencies..."
@@ -101,38 +168,25 @@ if [ ! -f "/tmp/.ai_styles_deps_ok" ]; then
         fi
     fi
     touch /tmp/.ai_styles_deps_ok
+else
+    if [ "$CLEAN_SERVE" -eq 1 ] && [ "$SERVE_LOG" = "clean" ]; then
+        printf '      ├─ Phụ thuộc:  đã có sẵn (cache)\n'
+    fi
 fi
 
 if [ "$CLEAN_SERVE" -eq 1 ]; then
-    if [ "${SKIP_GPU_CHECK:-0}" != "1" ]; then
-        if ! command -v nvidia-smi >/dev/null 2>&1 || ! nvidia-smi >/dev/null 2>&1; then
-            boot_error_report "1/5" 1 "Không phát hiện GPU CUDA. Vào Kaggle Settings -> Accelerator -> chọn GPU T4 x2 rồi chạy lại."
-        fi
-    fi
-
     BOOT_ELAPSED=$(( $(date +%s) - START_TS ))
-    export SERVE_LOG
-    export AI_STYLES_START_TS="$START_TS"
-    export AI_STYLES_HEADER_SHOWN=1
-    export AI_STYLES_DEPS_STATUS="$DEPS_STATUS"
     export AI_STYLES_BOOT_ELAPSED="$BOOT_ELAPSED"
     python -c '
 import os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path("serving")))
-from serve_ui import ServeUI, read_env_info, read_git_info, read_gpu_info
+from serve_ui import ServeUI, read_env_info
 ui = ServeUI()
-git_info = read_git_info(Path("."))
-gpu_info = read_gpu_info()
-commit = git_info["commit"]
-gpu_summary = gpu_info["summary"]
-ui.print_header(git_info, read_env_info(), gpu_info)
-deps = os.getenv("AI_STYLES_DEPS_STATUS", "đã có sẵn")
 sec = os.getenv("AI_STYLES_BOOT_ELAPSED", "0")
-ui.stage_header(1, 5, "Đồng bộ mã nguồn & môi trường...", f"xong ({sec}s)")
-ui.stage_sub(f"Mã nguồn:   đã cập nhật mới nhất ({commit})")
-ui.stage_sub(f"Phụ thuộc:  {deps} · cloudflared sẵn sàng")
-ui.stage_sub(f"GPU check:  {gpu_summary}", last=True)
+vllm_ver = read_env_info()["vllm"]
+extra = f" · vLLM {vllm_ver}" if vllm_ver != "N/A" else ""
+ui.stage_sub(f"Hoàn tất môi trường ({sec}s){extra}", last=True)
 ui.stage_bar(15)
 '
 fi
