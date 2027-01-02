@@ -258,9 +258,14 @@ def restore_asset(
     *,
     repo: str | None = None,
     tag: str | None = None,
+    quiet: bool = False,
 ) -> bool:
     """Tải và giải nén 1 asset từ GitHub Release (hỗ trợ cả repo public và private khi có GH_TOKEN).
     Trả về True nếu khôi phục thành công, False nếu chưa có asset (404)."""
+    def _log(msg: str) -> None:
+        if not quiet:
+            print(msg, flush=True)
+
     repo = (repo or os.getenv("GH_REPO") or DEFAULT_REPO).strip()
     tag = (tag or os.getenv("RELEASE_TAG") or DEFAULT_TAG).strip()
     token = get_gh_token()
@@ -270,12 +275,12 @@ def restore_asset(
     if token:
         status, data = _gh_request("GET", f"{API_BASE}/repos/{repo}/releases/tags/{tag}", token)
         if status == 404:
-            print(f"[Restore] Chưa có Release '{tag}' trên {repo}.", flush=True)
+            _log(f"[Restore] Chưa có Release '{tag}' trên {repo}.")
             return False
         if status == 200 and isinstance(data, dict):
             asset = next((a for a in (data.get("assets") or []) if a.get("name") == asset_name), None)
             if asset is None:
-                print(f"[Restore] Không thấy asset '{asset_name}' trong Release '{tag}'.", flush=True)
+                _log(f"[Restore] Không thấy asset '{asset_name}' trong Release '{tag}'.")
                 return False
             download_url = str(asset.get("url") or download_url)
 
@@ -283,7 +288,7 @@ def restore_asset(
     tmp_root = Path("/tmp") if Path("/tmp").exists() else Path(tempfile.gettempdir())
     with tempfile.TemporaryDirectory(dir=str(tmp_root)) as td:
         tar_path = Path(td) / asset_name
-        print(f"[Restore] Đang tải '{asset_name}' từ {repo}@{tag}...", flush=True)
+        _log(f"[Restore] Đang tải '{asset_name}' từ {repo}@{tag}...")
         if shutil.which("curl") is not None:
             cmd = ["curl", "-fSL", "--retry", "3", "--retry-delay", "5", "-o", str(tar_path)]
             if token:
@@ -304,16 +309,16 @@ def restore_asset(
                     shutil.copyfileobj(resp, out_f)
             except urllib.error.HTTPError as exc:
                 if exc.code == 404:
-                    print(f"[Restore] Không tìm thấy '{asset_name}' (HTTP 404).", flush=True)
+                    _log(f"[Restore] Không tìm thấy '{asset_name}' (HTTP 404).")
                     return False
                 print(f"[Restore][WARN] Tải '{asset_name}' lỗi HTTP {exc.code}.", flush=True)
                 return False
 
         size_mb = tar_path.stat().st_size / (1024 * 1024)
-        print(f"[Restore] Đang giải nén '{asset_name}' ({size_mb:.1f} MB) -> {extract_dir}", flush=True)
+        _log(f"[Restore] Đang giải nén '{asset_name}' ({size_mb:.1f} MB) -> {extract_dir}")
         with tarfile.open(tar_path, "r:gz") as tf:
             tf.extractall(extract_dir)
-    print(f"[Restore] THÀNH CÔNG: '{asset_name}' -> {extract_dir}", flush=True)
+    _log(f"[Restore] THÀNH CÔNG: '{asset_name}' -> {extract_dir}")
     return True
 
 

@@ -218,18 +218,204 @@ def cmd_backup(out_dir: str) -> None:
         backup_paths(to_upload, "stage2_dpo_lora.tar.gz", repo=repo, exclude_checkpoints=True)
 
 
+def _http_json_timed(
+    url: str,
+    *,
+    method: str = "GET",
+    headers: dict[str, str] | None = None,
+    payload: dict | None = None,
+    timeout: float = 15.0,
+) -> tuple[int, dict, float]:
+    t0 = time.perf_counter()
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    hdrs = dict(headers or {})
+    if data is not None:
+        hdrs["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
+        ms = (time.perf_counter() - t0) * 1000.0
+        return resp.status, (json.loads(raw) if raw.strip() else {}), ms
+
+
+def wait_for_vllm_with_progress(
+    url: str,
+    log_path: Path,
+    ui,
+    timeout_s: int = 900,
+    proc: subprocess.Popen | None = None,
+) -> float:
+    from serve_ui import VllmProgressParser
+
+    start = time.time()
+    deadline = start + timeout_s
+    parser = VllmProgressParser()
+    pos = 0
+
+    def _pump_log() -> None:
+        nonlocal pos
+        if not log_path.exists():
+            return
+        try:
+            with log_path.open("r", encoding="utf-8", errors="replace") as f:
+                f.seek(pos)
+                chunk = f.read()
+                pos = f.tell()
+            for line in chunk.splitlines():
+                for pct, msg in parser.feed_line(line):
+                    ui.stage_sub(f"[{pct:3d}%] {msg}")
+        except OSError:
+            pass
+
+    while time.time() < deadline:
+        _pump_log()
+        if proc is not None and proc.poll() is not None:
+            _pump_log()
+            raise RuntimeError(f"vLLM process exited early with code {proc.returncode}")
+        try:
+            with urllib.request.urlopen(url, timeout=4) as resp:
+                if resp.status == 200:
+                    _pump_log()
+                    elapsed = time.time() - start
+                    ui.stage_sub(f"[ 85%] Engine sẵn sàng ({int(round(elapsed))}s)", last=True)
+                    return elapsed
+        except (urllib.error.URLError, TimeoutError, OSError):
+            pass
+        time.sleep(2)
+    _pump_log()
+    raise TimeoutError(f"vLLM did not become ready within {timeout_s}s.")
+
+
+def wait_for_cloudflared_url(
+    log_path: Path,
+    proc: subprocess.Popen,
+    timeout_s: int = 90,
+) -> tuple[str, str]:
+    from serve_ui import parse_cloudflared_proto, parse_cloudflared_url
+
+    deadline = time.time() + timeout_s
+    proto = "HTTP2"
+    pos = 0
+    while time.time() < deadline:
+        if log_path.exists():
+            try:
+                with log_path.open("r", encoding="utf-8", errors="replace") as f:
+                    f.seek(pos)
+                    chunk = f.read()
+                    pos = f.tell()
+                for line in chunk.splitlines():
+                    p = parse_cloudflared_proto(line)
+                    if p:
+                        proto = p
+                    u = parse_cloudflared_url(line)
+                    if u:
+                        return u, proto
+            except OSError:
+                pass
+        if proc.poll() is not None:
+            raise RuntimeError(f"cloudflared exited early with code {proc.returncode}")
+        time.sleep(0.5)
+    raise TimeoutError(f"Không nhận được URL TryCloudflare sau {timeout_s}s.")
+
+
+def run_serve_self_checks(
+    port: int,
+    api_key: str,
+    model_name: str,
+    ui,
+    do_warmup: bool = True,
+) -> tuple[int, int, float]:
+    t0 = time.perf_counter()
+    passed = 0
+    total = 3 if do_warmup else 2
+    headers = {"Authorization": f"Bearer {api_key}"}
+
+    # 1. /health
+    st, _, ms = _http_json_timed(f"http://localhost:{port}/health", timeout=10)
+    if st != 200:
+        raise RuntimeError(f"/health trả mã HTTP {st}")
+    passed += 1
+    ui.stage_sub(f"✓ /health               200 OK · {ms:5.0f} ms")
+
+    # 2. /v1/models
+    st, data, ms = _http_json_timed(f"http://localhost:{port}/v1/models", headers=headers, timeout=15)
+    if st != 200:
+        raise RuntimeError(f"/v1/models trả mã HTTP {st}")
+    ids = [str(m.get("id") or "") for m in (data.get("data") or []) if isinstance(m, dict)]
+    if model_name not in ids:
+        raise RuntimeError(f"Model '{model_name}' chưa xuất hiện trong /v1/models: {ids}")
+    passed += 1
+    ui.stage_sub(f"✓ /v1/models            {model_name} sẵn sàng ({ms:.0f} ms)", last=not do_warmup)
+
+    # 3. Optional 1-token warmup ping
+    if do_warmup:
+        st, _, ms = _http_json_timed(
+            f"http://localhost:{port}/v1/chat/completions",
+            method="POST",
+            headers=headers,
+            payload={
+                "model": model_name,
+                "messages": [{"role": "user", "content": "ok"}],
+                "max_tokens": 1,
+                "temperature": 0.0,
+            },
+            timeout=60,
+        )
+        if st != 200:
+            raise RuntimeError(f"/v1/chat/completions warmup trả mã HTTP {st}")
+        passed += 1
+        ui.stage_sub(f"✓ /v1/chat/completions  warmup 1 token · {ms:,.0f} ms", last=True)
+
+    return passed, total, time.perf_counter() - t0
+
+
+def _terminate_proc(proc: subprocess.Popen | None, timeout_s: int = 15) -> None:
+    if proc is None or proc.poll() is not None:
+        return
+    try:
+        proc.terminate()
+        proc.wait(timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        try:
+            proc.wait(timeout=5)
+        except Exception:
+            pass
+    except Exception:
+        pass
+
+
 def cmd_serve(adapter_dir: str, port: int = 8000) -> None:
+    import signal
+
+    sys.path.insert(0, str(ROOT_DIR / "serving"))
+    from serve_ui import (
+        LiveFeedParser,
+        ServeUI,
+        format_duration,
+        get_serve_log_mode,
+        read_adapter_info,
+        read_env_info,
+        read_git_info,
+        read_gpu_info,
+        redact_secrets,
+    )
+
     api_key = os.getenv("STYLIST_LLM_API_KEY", "").strip()
     if not api_key:
-        raise RuntimeError("Bắt buộc đặt biến môi trường STYLIST_LLM_API_KEY (từ Kaggle Secrets) trước khi mở Cloudflare Tunnel!")
-    adapter_cfg = Path(adapter_dir) / "adapter_config.json"
-    if not adapter_cfg.exists():
-        sys.path.insert(0, str(ROOT_DIR / "serving"))
-        from upload_github_release import restore_asset
+        raise RuntimeError(
+            "Bắt buộc đặt biến môi trường STYLIST_LLM_API_KEY (từ Kaggle Secrets) trước khi mở Cloudflare Tunnel!"
+        )
 
-        restore_asset("stage2_dpo_lora.tar.gz", Path(adapter_dir).parent)
-    if not adapter_cfg.exists():
-        raise FileNotFoundError(f"Không tìm thấy adapter_config.json tại {adapter_dir} — kiểm tra lại bước train/giải nén!")
+    model_name = "qwen2.5-14b-stylist"
+    log_mode = get_serve_log_mode()
+    ui = ServeUI(mode=log_mode)
+    tmp_dir = Path("/tmp") if Path("/tmp").exists() else Path.cwd()
+    vllm_log = tmp_dir / "aethelgard_vllm.log"
+    cf_log = tmp_dir / "aethelgard_cloudflared.log"
+
+    raw_start = os.getenv("AI_STYLES_START_TS", "").strip()
+    start_ts = float(raw_start) if raw_start.replace(".", "", 1).isdigit() else time.time()
 
     vllm_cmd = [
         sys.executable, "-m", "vllm.entrypoints.openai.api_server",
@@ -244,18 +430,278 @@ def cmd_serve(adapter_dir: str, port: int = 8000) -> None:
         "--enable-lora",
         "--max-lora-rank", "64",
         "--gpu-memory-utilization", "0.88",
-        "--lora-modules", f"qwen2.5-14b-stylist={adapter_dir}",
+        "--lora-modules", f"{model_name}={adapter_dir}",
         "--api-key", api_key,
         "--port", str(port),
     ]
-    print("Starting Serving vLLM (Qwen2.5-14B-Instruct-AWQ + LoRA)...", flush=True)
-    proc = subprocess.Popen(vllm_cmd)
+    cf_cmd = ["cloudflared", "tunnel", "--protocol", "http2", "--url", f"http://localhost:{port}"]
+    redacted_vllm_cmd = redact_secrets(" ".join(vllm_cmd), extra_secrets=(api_key,))
+
+    # Chế độ debug: giữ nguyên log thô như cũ
+    if log_mode == "debug":
+        adapter_cfg = Path(adapter_dir) / "adapter_config.json"
+        if not adapter_cfg.exists():
+            from upload_github_release import restore_asset
+
+            restore_asset("stage2_dpo_lora.tar.gz", Path(adapter_dir).parent)
+        if not adapter_cfg.exists():
+            raise FileNotFoundError(
+                f"Không tìm thấy adapter_config.json tại {adapter_dir} — kiểm tra lại bước train/giải nén!"
+            )
+        print("Starting Serving vLLM (Qwen2.5-14B-Instruct-AWQ + LoRA)...", flush=True)
+        proc = subprocess.Popen(vllm_cmd)
+        try:
+            wait_for_vllm(f"http://localhost:{port}/health", timeout_s=900, proc=proc)
+            print("Opening Cloudflare Tunnel (http2)...", flush=True)
+            subprocess.run(cf_cmd, check=True)
+        finally:
+            _terminate_proc(proc)
+        return
+
+    # Chế độ clean / minimal: dashboard sạch + thanh % theo mốc thật + báo cáo lỗi AI-ready
+    if os.getenv("AI_STYLES_HEADER_SHOWN") != "1":
+        ui.print_header(read_git_info(ROOT_DIR), read_env_info(), read_gpu_info())
+
+    adapter_path = Path(adapter_dir)
+    adapter_cfg = adapter_path / "adapter_config.json"
+    t2 = time.time()
+    restored = False
+    if not adapter_cfg.exists():
+        from upload_github_release import restore_asset
+
+        restored = restore_asset("stage2_dpo_lora.tar.gz", adapter_path.parent, quiet=True)
+    if not adapter_cfg.exists():
+        ui.emit_error_report(
+            step_label="2/5",
+            pct=20,
+            exit_code=1,
+            error_message=f"Không tìm thấy adapter_config.json tại {adapter_dir}",
+            repo_dir=ROOT_DIR,
+            extra_secrets=(api_key,),
+        )
+        raise SystemExit(1)
+
+    adapter_info = read_adapter_info(adapter_path)
+    t2_sec = int(round(time.time() - t2))
+    ui.stage_header(
+        2, 5, "Trọng số & cấu hình LoRA...",
+        f"xong ({t2_sec}s)" if restored else "đã có sẵn",
+    )
+    ui.stage_sub(
+        f"Nguồn:   {'v1-artifacts/stage2_dpo_lora.tar.gz' if restored else 'bộ nhớ cục bộ'} "
+        f"({adapter_info['size_mb']:.1f} MB)"
+    )
+    ui.stage_sub(
+        f"Adapter: r={adapter_info['r']} · alpha={adapter_info['alpha']} "
+        f"· {adapter_info['dtype']} · {model_name}"
+    )
+    ui.stage_sub("Check:   adapter_config.json & weights hợp lệ", last=True)
+    ui.stage_bar(30)
+
+    # Chuẩn bị env giảm nhiễu cho vLLM
+    vllm_env = dict(os.environ)
+    vllm_env["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
+    vllm_env["TOKENIZERS_PARALLELISM"] = "false"
+    vllm_env["VLLM_NO_USAGE_STATS"] = "1"
+    vllm_env["PYTHONUNBUFFERED"] = "1"
+
+    vllm_proc: subprocess.Popen | None = None
+    cf_proc: subprocess.Popen | None = None
+    vllm_log_f = None
+    cf_log_f = None
+    stop_requested = False
+
+    def _on_signal(_signum, _frame) -> None:
+        nonlocal stop_requested
+        stop_requested = True
+
+    signal.signal(signal.SIGTERM, _on_signal)
+
+    live_feed_enabled = (log_mode == "clean") and (
+        os.getenv("SERVE_LIVE_FEED", "1").strip().lower() not in ("0", "false", "no")
+    )
+    include_health = os.getenv("SERVE_FEED_HEALTH", "0").strip().lower() in ("1", "true", "yes")
+    do_warmup = os.getenv("SERVE_WARMUP", "1").strip().lower() not in ("0", "false", "no")
     try:
-        wait_for_vllm(f"http://localhost:{port}/health", timeout_s=900, proc=proc)
-        print("Opening Cloudflare Tunnel (http2)...", flush=True)
-        subprocess.run(["cloudflared", "tunnel", "--protocol", "http2", "--url", f"http://localhost:{port}"], check=True)
+        heartbeat_sec = max(0, int(os.getenv("SERVE_HEARTBEAT_SEC", "0") or "0"))
+    except ValueError:
+        heartbeat_sec = 0
+
+    feed = LiveFeedParser(include_health=include_health)
+    ready_ts: float | None = None
+    exited_with_error = False
+
+    try:
+        # [3/5] Start vLLM
+        ui.stage_header(3, 5, "Khởi động engine vLLM (2x T4)...")
+        vllm_log_f = vllm_log.open("w", encoding="utf-8", errors="replace")
+        vllm_proc = subprocess.Popen(
+            vllm_cmd,
+            stdout=vllm_log_f,
+            stderr=subprocess.STDOUT,
+            env=vllm_env,
+        )
+        try:
+            wait_for_vllm_with_progress(
+                f"http://localhost:{port}/health",
+                vllm_log,
+                ui,
+                timeout_s=900,
+                proc=vllm_proc,
+            )
+        except Exception as exc:
+            exited_with_error = True
+            ui.emit_error_report(
+                step_label="3/5",
+                pct=65,
+                exit_code=vllm_proc.returncode if vllm_proc.returncode is not None else "timeout",
+                error_message=str(exc),
+                cmd_redacted=redacted_vllm_cmd,
+                log_path=vllm_log,
+                extra_secrets=(api_key,),
+                repo_dir=ROOT_DIR,
+            )
+            raise SystemExit(1)
+        ui.stage_bar(85)
+
+        # [4/5] Cloudflare Tunnel
+        t4 = time.time()
+        cf_log_f = cf_log.open("w", encoding="utf-8", errors="replace")
+        cf_proc = subprocess.Popen(
+            cf_cmd,
+            stdout=cf_log_f,
+            stderr=subprocess.STDOUT,
+        )
+        try:
+            public_url, proto = wait_for_cloudflared_url(cf_log, cf_proc, timeout_s=90)
+        except Exception as exc:
+            exited_with_error = True
+            ui.emit_error_report(
+                step_label="4/5",
+                pct=90,
+                exit_code=cf_proc.returncode if cf_proc.returncode is not None else "timeout",
+                error_message=str(exc),
+                cmd_redacted=" ".join(cf_cmd),
+                log_path=cf_log,
+                extra_logs=[("vLLM", vllm_log)],
+                extra_secrets=(api_key,),
+                repo_dir=ROOT_DIR,
+            )
+            raise SystemExit(1)
+        ui.stage_header(4, 5, "Mở đường hầm Cloudflare Tunnel...", f"xong ({int(round(time.time() - t4))}s)")
+        ui.stage_sub(f"Giao thức:  {proto}")
+        ui.stage_sub(f"Public URL: {public_url}", last=True)
+        ui.stage_bar(95)
+
+        # [5/5] Self-check
+        try:
+            passed, total, sc_sec = run_serve_self_checks(port, api_key, model_name, ui, do_warmup=do_warmup)
+        except Exception as exc:
+            exited_with_error = True
+            ui.emit_error_report(
+                step_label="5/5",
+                pct=97,
+                exit_code=1,
+                error_message=str(exc),
+                cmd_redacted=redacted_vllm_cmd,
+                log_path=vllm_log,
+                extra_logs=[("cloudflared", cf_log)],
+                extra_secrets=(api_key,),
+                repo_dir=ROOT_DIR,
+            )
+            raise SystemExit(1)
+        ui.stage_header(5, 5, "Tự kiểm tra toàn luồng (Self-Check)...", f"đạt ({passed}/{total} · {sc_sec:.1f}s)")
+        ui.stage_bar(100)
+
+        # Dashboard sẵn sàng
+        ready_ts = time.time()
+        ui.print_ready_dashboard(
+            public_url=public_url,
+            model_name=model_name,
+            adapter_info=adapter_info,
+            gpu_info=read_gpu_info(),
+            startup_seconds=ready_ts - start_ts,
+            vllm_log=vllm_log,
+            cf_log=cf_log,
+            show_live_feed_header=live_feed_enabled,
+        )
+
+        # Theo dõi live feed đến khi người dùng Stop hoặc có tiến trình chết bất ngờ
+        feed_pos = vllm_log.stat().st_size if vllm_log.exists() else 0
+        last_hb = ready_ts
+        while not stop_requested:
+            if vllm_log.exists():
+                try:
+                    with vllm_log.open("r", encoding="utf-8", errors="replace") as f:
+                        f.seek(feed_pos)
+                        chunk = f.read()
+                        feed_pos = f.tell()
+                    for line in chunk.splitlines():
+                        entry = feed.feed_line(line)
+                        if entry and live_feed_enabled:
+                            print(entry, flush=True)
+                except OSError:
+                    pass
+
+            if heartbeat_sec > 0 and (time.time() - last_hb) >= heartbeat_sec:
+                last_hb = time.time()
+                g = read_gpu_info()
+                print(
+                    f"  [OK] Đang chạy · {format_duration(time.time() - ready_ts)} "
+                    f"· VRAM {g['used_gb']:.1f}/{g['total_gb']:.1f} GB · {feed.total_requests} req",
+                    flush=True,
+                )
+
+            if vllm_proc.poll() is not None:
+                exited_with_error = True
+                ui.emit_error_report(
+                    step_label="RUNTIME-VLLM",
+                    pct=100,
+                    exit_code=vllm_proc.returncode,
+                    error_message=f"vLLM dừng đột ngột khi đang phục vụ (code={vllm_proc.returncode})",
+                    cmd_redacted=redacted_vllm_cmd,
+                    log_path=vllm_log,
+                    extra_logs=[("cloudflared", cf_log)],
+                    extra_secrets=(api_key,),
+                    repo_dir=ROOT_DIR,
+                )
+                raise SystemExit(1)
+
+            if cf_proc.poll() is not None:
+                exited_with_error = True
+                ui.emit_error_report(
+                    step_label="RUNTIME-TUNNEL",
+                    pct=100,
+                    exit_code=cf_proc.returncode,
+                    error_message=f"cloudflared dừng đột ngột khi đang phục vụ (code={cf_proc.returncode})",
+                    cmd_redacted=" ".join(cf_cmd),
+                    log_path=cf_log,
+                    extra_logs=[("vLLM", vllm_log)],
+                    extra_secrets=(api_key,),
+                    repo_dir=ROOT_DIR,
+                )
+                raise SystemExit(1)
+
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        pass
     finally:
-        proc.terminate()
+        _terminate_proc(cf_proc)
+        _terminate_proc(vllm_proc)
+        for fh in (cf_log_f, vllm_log_f):
+            if fh is not None:
+                try:
+                    fh.close()
+                except Exception:
+                    pass
+        if ready_ts is not None and not exited_with_error:
+            ui.print_shutdown(
+                uptime_seconds=time.time() - ready_ts,
+                total_req=feed.total_requests,
+                ok_req=feed.ok_requests,
+                err_req=feed.err_requests,
+                gpu_info=read_gpu_info(),
+            )
 
 
 def _run_live_smoke_demo(base_url: str, api_key: str) -> None:
