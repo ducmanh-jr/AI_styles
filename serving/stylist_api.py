@@ -147,6 +147,8 @@ class ChatRequest(BaseModel):
     query: str
     anchorId: Optional[int] = None
     profile: Optional[dict[str, Any]] = None
+    outfitIds: list[int] = Field(default_factory=list)
+    lastShownIds: list[int] = Field(default_factory=list)
 
 
 class SwapRequest(BaseModel):
@@ -239,6 +241,19 @@ def api_products(
     return {"items": matched, "total": len(matched)}
 
 
+def _options_for(pid: int) -> dict[str, Any]:
+    opts = get_product_options(variants_map, tb, pid)
+    enr_cols = (retriever.enriched.get(int(pid)) or {}).get("colors") or []
+    # Khắc phục trường hợp DB gán nhầm 'Đỏ' do tên dòng (vd: Navy 'TNF Red Box' -> Xanh navy)
+    if enr_cols and opts.get("colors") and [c["value"] for c in opts["colors"]] == ["Đỏ"] and enr_cols[0] != "Đỏ":
+        fixed_col = str(enr_cols[0])
+        total_st = sum(int(c.get("stock") or 0) for c in opts["colors"])
+        opts = dict(opts)
+        opts["colors"] = [{"value": fixed_col, "stock": total_st}]
+        opts["default_color"] = fixed_col
+    return opts
+
+
 @app.get("/api/ai/product/{product_id}")
 def api_product_detail(product_id: int):
     d = tb.get_product_detail(product_id)
@@ -248,7 +263,7 @@ def api_product_detail(product_id: int):
     eff_cat = retriever._effective_category(item)
     d["categoryId"] = eff_cat
     d["categoryName"] = CATEGORIES.get(eff_cat, d.get("categoryName"))
-    d["options"] = get_product_options(variants_map, tb, product_id)
+    d["options"] = _options_for(product_id)
     return d
 
 
@@ -263,8 +278,10 @@ def api_starter(req: StarterRequest):
         expand_all=req.expandAll,
     )
     anchor_dto = _dto_with_meta(req.anchorId, profile=prof if not prof.is_empty() else None)
+    if anchor_dto:
+        anchor_dto["options"] = _options_for(int(req.anchorId))
     for p in picks:
-        p["options"] = get_product_options(variants_map, tb, int(p["id"]))
+        p["options"] = _options_for(int(p["id"]))
     return {
         "anchor": anchor_dto,
         "sectionLabel": label,
@@ -291,6 +308,8 @@ def api_chat(req: ChatRequest):
         user_query=req.query,
         product_id=req.anchorId,
         profile=prof if not prof.is_empty() else None,
+        outfit_ids=req.outfitIds,
+        last_shown_ids=req.lastShownIds,
     )
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 1)
     advice = (res.recommendation or "").strip() or MAINTENANCE_MESSAGE
@@ -300,9 +319,10 @@ def api_chat(req: ChatRequest):
     picks = list(res.recommended_products or [])
     for p in picks:
         pid = int(p["id"])
-        p["options"] = get_product_options(variants_map, tb, pid)
+        p["options"] = _options_for(pid)
         if anchor_obj and pid in tb._by_id:
-            p["matchReason"] = build_match_reason(anchor_obj, tb._by_id[pid], int(p.get("categoryId") or 0), "", prof if not prof.is_empty() else None)
+            enr_it = str((retriever.enriched.get(pid) or {}).get("itemType") or "")
+            p["matchReason"] = build_match_reason(anchor_obj, tb._by_id[pid], int(p.get("categoryId") or 0), "", prof if not prof.is_empty() else None, item_type=enr_it)
 
     return {
         "sessionId": req.sessionId,
@@ -310,7 +330,7 @@ def api_chat(req: ChatRequest):
         "isMaintenance": is_maint,
         "picks": picks,
         "constraints": dict(res.constraints or {}),
-        "level2Online": is_lvl2_online and (not res.is_fallback or res.turn_type == "collection_info"),
+        "level2Online": is_lvl2_online and (not res.is_fallback or res.turn_type in ("collection_info", "check_stock", "followup_ref")),
         "latencyMs": latency_ms,
     }
 
@@ -329,7 +349,7 @@ def api_swap(req: SwapRequest):
     )
     if rep is None:
         return {"found": False, "item": None}
-    rep["options"] = get_product_options(variants_map, tb, int(rep["id"]))
+    rep["options"] = _options_for(int(rep["id"]))
     return {"found": True, "item": rep}
 
 

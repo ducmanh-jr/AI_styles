@@ -90,6 +90,11 @@ html, body {
 @keyframes bubbleLeft { from { opacity: 0; transform: translate(-10px, 6px); } to { opacity: 1; transform: translate(0, 0); } }
 @keyframes cardUp { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes outfitIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes outfitBrighten {
+  0% { opacity: 0.45; filter: saturate(0.45); transform: scale(0.985); border-color: #a998e0; box-shadow: 0 0 0 0 rgba(133, 113, 204, 0.28); }
+  45% { opacity: 1; filter: saturate(1.06); transform: scale(1.012); border-color: #8b76db; box-shadow: 0 6px 18px rgba(133, 113, 204, 0.22); }
+  100% { opacity: 1; filter: saturate(1); transform: scale(1); border-color: #efecf7; box-shadow: none; }
+}
 @keyframes textReveal {
   0%   { clip-path: inset(0 100% 0 0); opacity: 0.85; }
   48%  { clip-path: inset(0 0% 0 0);   opacity: 1; }
@@ -190,6 +195,7 @@ html, body {
 
 /* ---- Left Outfit Panel ---- */
 .outfit-panel {
+  position: relative;
   background: #fff;
   border: 1px solid #ebe6f7;
   border-radius: 16px;
@@ -198,7 +204,36 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
+.outfit-panel.is-drop-active {
+  border-color: #8571cc;
+  border-style: dashed;
+  background: #faf7ff;
+  box-shadow: 0 0 0 4px rgba(133, 113, 204, 0.1), 0 10px 26px rgba(133, 113, 204, 0.12);
+}
+.drop-hint {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 44px;
+  z-index: 6;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px dashed #b9aaea;
+  background: rgba(243, 239, 253, 0.96);
+  backdrop-filter: blur(6px);
+  color: #5f4aa9;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  box-shadow: 0 6px 16px rgba(133, 113, 204, 0.14);
+}
+.outfit-panel.is-drop-active .drop-hint { opacity: 1; transform: translateY(0); }
 .outfit-head {
   display: flex;
   justify-content: space-between;
@@ -217,8 +252,26 @@ html, body {
   border-radius: 12px;
   border: 1px solid #efecf7;
   background: #fcfbfe;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease, opacity 0.28s ease, filter 0.28s ease;
+}
+.outfit-item.is-new {
   animation: outfitIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.outfit-item.is-pending {
+  opacity: 0.45;
+  filter: saturate(0.45);
+  border: 1.5px dashed #a998e0;
+  background: #faf8ff;
+}
+.outfit-item.is-pending:hover { transform: none; box-shadow: none; border-color: #a998e0; }
+.outfit-item.is-just-confirmed {
+  animation: outfitBrighten 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.outfit-pending-note {
+  font-size: 10px;
+  font-style: italic;
+  font-weight: 600;
+  color: #6d58b8;
 }
 .outfit-item:hover { border-color: #d6cbf2; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(133, 113, 204, 0.08); }
 .outfit-item.is-anchor { border-color: #dfd8f5; background: linear-gradient(135deg, #f9f7ff 0%, #fff 100%); }
@@ -457,16 +510,29 @@ html, body {
 .size-preview.has-size { background: #f2eefd; border-style: solid; border-color: #d7cbf4; color: #543e9e; font-weight: 600; }
 .prof-actions { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f2effa; padding-top: 7px; }
 
-/* ---- Toast ---- */
+/* ---- Toast (floating: zero layout shift!) ---- */
 .toast-msg {
-  padding: 7px 12px;
-  border-radius: 10px;
-  background: #ecfdf5;
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  max-width: min(92vw, 480px);
+  padding: 9px 16px;
+  border-radius: 9999px;
+  background: rgba(236, 253, 245, 0.98);
   border: 1px solid #a7f3d0;
   color: #065f46;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
-  animation: slideDown 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  backdrop-filter: blur(8px);
+  animation: toastFloat 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  pointer-events: none;
+}
+@keyframes toastFloat {
+  from { opacity: 0; transform: translate(-50%, 10px) scale(0.97); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 
 /* ---- Chat Stream ---- */
@@ -524,10 +590,12 @@ html, body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.22s ease;
+  cursor: grab;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.22s ease, opacity 0.18s ease;
   animation: cardUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .card:hover { border-color: #c4b5fd; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(128, 101, 201, 0.13); }
+.card.is-dragging { opacity: 0.52; transform: scale(0.97); cursor: grabbing; box-shadow: 0 4px 12px rgba(128, 101, 201, 0.16); }
 .card-media { position: relative; height: 76px; background: #fafafe; overflow: hidden; cursor: pointer; }
 .card-media img { width: 100%; height: 100%; object-fit: contain; padding: 4px; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 .card:hover .card-media img { transform: scale(1.06); }
@@ -545,6 +613,18 @@ html, body {
   transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .card:hover .card-overlay { opacity: 1; transform: translateY(0); }
+.turn.is-settled .bubble-user,
+.turn.is-settled .bubble-ai,
+.turn.is-settled .card,
+.bubble-user.is-settled,
+.bubble-ai.is-settled,
+.card.is-settled {
+  animation: none !important;
+}
+.inline-panel.no-enter,
+.inline-panel.no-enter .detail-media img {
+  animation: none !important;
+}
 .ov-btn { flex: 1; border-radius: 9999px; padding: 3px 7px; font-size: 9.8px; font-weight: 700; cursor: pointer; font-family: var(--font); border: 1px solid #cbd5e1; background: #fff; color: #334155; }
 .ov-btn:hover { border-color: var(--accent); color: var(--accent); }
 .ov-btn.outfit { border-color: #ddd6fe; background: var(--accent-soft); color: var(--accent); }

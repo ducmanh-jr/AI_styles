@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=20270102-3" />
 </head>
 <body>
   <header class="top-nav">
@@ -124,6 +124,9 @@
       checkoutOpen: false,
       detail: null,
       picker: null,
+      pendingDrop: null,
+      justAddedId: null,
+      draggingPid: null,
       sending: false,
       level2Online: false,
     };
@@ -256,12 +259,34 @@
       </div>`;
     };
 
+    // Đánh dấu phần tử đã vẽ để KHÔNG bao giờ chạy lại animation hay tự giật thanh cuộn
+    const uiMeta = {
+      seenOutfitIds: new Set(),
+      lastOverlayKey: '',
+      lastChatSig: '',
+      lastRenderedTurnCount: 0,
+      lastStarterSig: '',
+      seenCardKeys: new Set(),
+    };
+
+    const syncOutfitButtons = () => {
+      const oIds = new Set(state.outfitItems.map((x) => x.id));
+      document.querySelectorAll('#chatScroll .ov-btn.outfit[data-pid]').forEach((btn) => {
+        const pid = Number(btn.getAttribute('data-pid'));
+        const added = oIds.has(pid);
+        btn.classList.toggle('added', added);
+        btn.textContent = added ? 'Đã trong bộ' : 'Vào bộ đồ';
+      });
+    };
+
     const renderOutfit = () => {
       const a = state.anchor;
       const used = new Set([...(a ? [a.categoryId] : []), ...state.outfitItems.map((x) => x.categoryId)]);
       const totalCount = (a ? 1 : 0) + state.outfitItems.length;
       const totalPrice = (a ? a.basePrice : 0) + state.outfitItems.reduce((s, x) => s + x.basePrice, 0);
-      const anchorHtml = a ? `<div class="outfit-item is-anchor">
+      const anchorIsNew = a && !uiMeta.seenOutfitIds.has('a:' + a.id);
+      if (a) uiMeta.seenOutfitIds.add('a:' + a.id);
+      const anchorHtml = a ? `<div class="outfit-item is-anchor${anchorIsNew ? ' is-new' : ''}">
         <img src="${esc(a.imageUrl)}" data-act="open_detail" data-pid="${a.id}" alt="" />
         <div class="outfit-info">
           <div class="outfit-tag">Trang phục chính</div>
@@ -271,24 +296,46 @@
         </div>
         <button type="button" class="link-btn" data-act="open_picker" data-mode="anchor" data-pid="${a.id}">Chọn size</button>
       </div>` : '';
-      const rowsHtml = state.outfitItems.length ? state.outfitItems.map((it, idx) => `<div class="outfit-item">
+      const pending = state.pendingDrop;
+      const pendingExists = pending && state.outfitItems.some((x) => x.id === pending.id);
+      const rowsHtml = state.outfitItems.length ? state.outfitItems.map((it, idx) => {
+        const isPending = pending && pending.id === it.id;
+        const isJust = !isPending && state.justAddedId === it.id;
+        const isNew = !isPending && !isJust && !uiMeta.seenOutfitIds.has('o:' + it.id);
+        uiMeta.seenOutfitIds.add('o:' + it.id);
+        return `<div class="outfit-item${isNew ? ' is-new' : ''}${isPending ? ' is-pending' : ''}${isJust ? ' is-just-confirmed' : ''}">
         <img src="${esc(it.imageUrl)}" data-act="open_detail" data-pid="${it.id}" alt="" />
         <div class="outfit-info">
           <div class="outfit-tag">${esc(it.categoryName || 'Phối kèm')}</div>
           <div class="outfit-name" data-act="open_detail" data-pid="${it.id}">${esc(it.name)}</div>
-          <div class="outfit-variant">${esc(fmtVar(it.size, it.color))}</div>
+          <div class="outfit-variant">${isPending ? '<span class="outfit-pending-note">Đang chọn size &amp; màu...</span>' : esc(fmtVar(it.size, it.color))}</div>
           <div class="outfit-price">${fmtVnd(it.basePrice)}</div>
         </div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;">
+        ${isPending
+          ? `<button type="button" class="link-btn" data-act="close_picker">Hủy</button>`
+          : `<div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;">
           <button type="button" class="icon-close" data-act="remove_outfit" data-idx="${idx}">×</button>
           <button type="button" class="link-btn" data-act="open_picker" data-mode="outfit" data-pid="${it.id}">Đổi size</button>
+        </div>`}
+      </div>`;
+      }).join('') : (!pending ? `<div class="outfit-empty">Kéo sản phẩm gợi ý sang đây hoặc chọn <strong>Vào bộ đồ</strong> để ghép set trang phục.</div>` : '');
+
+      const ghostHtml = (pending && !pendingExists) ? `<div class="outfit-item is-new is-pending" data-pending-drop="${pending.id}">
+        <img src="${esc(pending.imageUrl)}" alt="" />
+        <div class="outfit-info">
+          <div class="outfit-tag">${esc(pending.categoryName || 'Phối kèm')}</div>
+          <div class="outfit-name">${esc(pending.name)}</div>
+          <div class="outfit-pending-note">Đang chọn size &amp; màu...</div>
+          <div class="outfit-price">${fmtVnd(pending.basePrice)}</div>
         </div>
-      </div>`).join('') : `<div class="outfit-empty">Di chuột vào sản phẩm gợi ý bên phải và chọn <strong>Vào bộ đồ</strong> để ghép vào set trang phục của bạn.</div>`;
+        <button type="button" class="link-btn" data-act="close_picker">Hủy</button>
+      </div>` : '';
 
       const missing = SLOTS.filter(([cid]) => !used.has(cid)).slice(0, 3);
       document.getElementById('outfitPanel').innerHTML = `
         <div class="outfit-head"><h3>Hoàn Thiện Bộ Đồ</h3><span class="count-pill">${totalCount} món</span></div>
-        <div class="outfit-list">${anchorHtml}${rowsHtml}</div>
+        <div class="drop-hint">Thả vào đây để chọn size &amp; thêm vào bộ đồ</div>
+        <div class="outfit-list">${anchorHtml}${rowsHtml}${ghostHtml}</div>
         ${missing.length ? `<div class="slots-box"><div class="slots-title">Mảnh ghép còn thiếu</div><div class="slots-list">
           ${missing.map(([, l, pr]) => `<button type="button" class="slot-btn" data-act="send_prompt" data-prompt="${esc(pr)}">Tìm ${esc(l)}</button>`).join('')}
         </div></div>` : ''}
@@ -297,6 +344,7 @@
           <button type="button" class="btn-primary btn-full" data-act="checkout_outfit">Đặt hàng ngay</button>
           <button type="button" class="btn-secondary btn-full" data-act="add_all_outfit">Thêm trọn bộ vào giỏ</button>
         </div>`;
+      syncOutfitButtons();
     };
 
     const findProduct = (pid) => {
@@ -312,13 +360,16 @@
       return null;
     };
 
-    const renderCards = (picks, turnIdx) => {
+    const renderCards = (picks, turnIdx, settled = false) => {
       const oIds = new Set(state.outfitItems.map((x) => x.id));
       return `<div class="cards-grid">${picks.map((p, i) => {
         const added = oIds.has(p.id);
-        return `<div class="card" style="animation-delay:${0.04 + i * 0.045}s">
+        const ck = `${state.anchorId}:${turnIdx}:${p.id}`;
+        const isSettled = settled || uiMeta.seenCardKeys.has(ck);
+        uiMeta.seenCardKeys.add(ck);
+        return `<div class="card${isSettled ? ' is-settled' : ''}" draggable="true" data-drag-pid="${p.id}"${isSettled ? '' : ` style="animation-delay:${0.04 + i * 0.045}s"`}>
           <div class="card-media" data-act="open_detail" data-pid="${p.id}">
-            <img src="${esc(p.imageUrl)}" alt="${esc(p.name)}" />
+            <img draggable="false" src="${esc(p.imageUrl)}" alt="${esc(p.name)}" />
             <div class="card-overlay">
               <button type="button" class="ov-btn" data-act="open_picker" data-mode="cart" data-pid="${p.id}">Thêm giỏ</button>
               <button type="button" class="ov-btn outfit${added ? ' added' : ''}" data-act="open_picker" data-mode="outfit" data-pid="${p.id}">${added ? 'Đã trong bộ' : 'Vào bộ đồ'}</button>
@@ -339,11 +390,23 @@
 
     const renderOverlay = () => {
       const area = document.getElementById('overlayArea');
+      const curKey = state.detail
+        ? `detail:${state.detail.id}`
+        : state.checkoutOpen
+          ? 'checkout'
+          : state.cartOpen
+            ? 'cart'
+            : state.picker
+              ? `picker:${state.picker.mode}:${state.picker.product.id}`
+              : '';
+      const noEnter = curKey && curKey === uiMeta.lastOverlayKey ? ' no-enter' : '';
+      uiMeta.lastOverlayKey = curKey;
+
       if (state.detail) {
         const d = state.detail;
         const opts = d.options || { colors: [], sizes: [] };
         const oIds = new Set(state.outfitItems.map((x) => x.id));
-        area.innerHTML = `<div class="inline-panel">
+        area.innerHTML = `<div class="inline-panel${noEnter}">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f1f5f9;padding-bottom:8px;">
             <button type="button" class="pill-btn" data-act="close_detail">← Quay lại hội thoại</button>
             <span style="font-size:11.5px;font-weight:700;color:#64748b;">Còn ${d.stockQuantity ?? 0} sản phẩm</span>
@@ -370,7 +433,7 @@
       if (state.checkoutOpen) {
         const lines = [...(state.anchor ? [{ ...state.anchor, size: state.anchorSize, color: state.anchorColor }] : []), ...state.outfitItems];
         const sum = lines.reduce((s, l) => s + l.basePrice, 0);
-        area.innerHTML = `<div class="inline-panel">
+        area.innerHTML = `<div class="inline-panel${noEnter}">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f1f5f9;padding-bottom:7px;font-weight:800;font-size:13px;">
             <span>Xác nhận đặt hàng trọn bộ (${lines.length} món)</span>
             <button type="button" class="icon-close" data-act="close_checkout">×</button>
@@ -385,7 +448,7 @@
       }
       if (state.cartOpen) {
         const sum = state.cartItems.reduce((s, c) => s + c.basePrice * (c.qty || 1), 0);
-        area.innerHTML = `<div class="inline-panel">
+        area.innerHTML = `<div class="inline-panel${noEnter}">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f1f5f9;padding-bottom:7px;font-weight:800;font-size:13px;">
             <span>Giỏ hàng (${state.cartItems.reduce((s, c) => s + (c.qty || 1), 0)} món)</span>
             <button type="button" class="icon-close" data-act="close_cart">×</button>
@@ -398,7 +461,7 @@
         const pk = state.picker;
         const opts = pk.product.options || { colors: [], sizes: [] };
         const titles = { cart: 'Chọn phiên bản — Thêm giỏ hàng', outfit: 'Chọn phiên bản — Hoàn thiện bộ đồ', anchor: 'Chọn phiên bản — Trang phục chính' };
-        area.innerHTML = `<div class="inline-panel">
+        area.innerHTML = `<div class="inline-panel${noEnter}">
           <div style="display:flex;gap:10px;align-items:center;border-bottom:1px solid #f1f5f9;padding-bottom:8px;margin-bottom:8px;">
             <img src="${esc(pk.product.imageUrl)}" alt="" style="width:44px;height:44px;object-fit:contain;border-radius:6px;background:#f8fafc;" />
             <div style="flex:1;min-width:0;">
@@ -420,10 +483,31 @@
       area.innerHTML = '';
     };
 
-    const renderChat = () => {
+    const renderTurnBody = (t, idx) => t.pending
+      ? `<div class="bubble-ai"><span class="thinking"><span class="t-dot"></span><span class="t-dot" style="animation-delay:.16s"></span><span class="t-dot" style="animation-delay:.32s"></span>Đang tư vấn và phối đồ...</span></div>`
+      : `<div class="bubble-ai${t.isMaintenance ? ' maint' : ''}">${esc(t.advice)}</div>${t.picks && t.picks.length ? renderCards(t.picks, idx) : ''}`;
+
+    const renderChat = (force = false) => {
       const box = document.getElementById('chatScroll');
       box.classList.toggle('hidden', Boolean(state.detail || state.checkoutOpen));
+
+      const chips = state.turns.length ? CHIPS_NEXT : CHIPS_FIRST;
+      const chipsSig = (state.turns.length ? 'N' : 'F') + ':' + (state.sending ? '1' : '0');
+      const chipsRow = document.getElementById('chipsRow');
+      if (chipsRow.getAttribute('data-sig') !== chipsSig) {
+        chipsRow.setAttribute('data-sig', chipsSig);
+        chipsRow.innerHTML = chips.map((c) => `<button type="button" class="chip" data-act="send_prompt" data-prompt="${esc(c)}"${state.sending ? ' disabled' : ''}>${esc(c)}</button>`).join('');
+      }
+
       if (!state.turns.length) {
+        const starterSig = `${state.anchorId}|${state.starterLabel}|${state.expandAll}|${state.hiddenMore}|${state.starterPicks.map((p) => p.id).join(',')}`;
+        if (!force && starterSig === uiMeta.lastStarterSig && uiMeta.lastChatSig === 'starter') {
+          syncOutfitButtons();
+          return;
+        }
+        uiMeta.lastStarterSig = starterSig;
+        uiMeta.lastChatSig = 'starter';
+        uiMeta.lastRenderedTurnCount = 0;
         box.innerHTML = `<div class="turn">
           <div class="bubble-ai">Kính chào quý khách. Tôi là trợ lý phối đồ cá nhân tại <strong>Aethelgard Mall</strong>. Hãy chọn một dịp mặc bên dưới hoặc chia sẻ phong cách, ngân sách và kích thước mong muốn để nhận gợi ý phù hợp.</div>
           <div class="section-label">${esc(state.starterLabel)}</div>
@@ -431,17 +515,61 @@
           ${state.hiddenMore > 0 ? `<div><button type="button" class="slot-btn" data-act="expand_col">Xem thêm ${state.hiddenMore} món cùng dòng</button></div>` : ''}
           ${state.expandAll && state.starterPicks.length > 6 ? `<div><button type="button" class="slot-btn" data-act="collapse_col">Thu gọn bộ sưu tập</button></div>` : ''}
         </div>`;
-      } else {
-        box.innerHTML = state.turns.map((t, idx) => `<div class="turn">
-          <div class="bubble-user">${esc(t.query).replace(/\n/g, '<br />')}</div>
-          ${t.pending
-            ? `<div class="bubble-ai"><span class="thinking"><span class="t-dot"></span><span class="t-dot" style="animation-delay:.16s"></span><span class="t-dot" style="animation-delay:.32s"></span>Đang tư vấn và phối đồ...</span></div>`
-            : `<div class="bubble-ai${t.isMaintenance ? ' maint' : ''}">${esc(t.advice)}</div>${t.picks && t.picks.length ? renderCards(t.picks, idx) : ''}`}
-        </div>`).join('');
-        requestAnimationFrame(() => { box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }); });
+        return;
       }
-      const chips = state.turns.length ? CHIPS_NEXT : CHIPS_FIRST;
-      document.getElementById('chipsRow').innerHTML = chips.map((c) => `<button type="button" class="chip" data-act="send_prompt" data-prompt="${esc(c)}"${state.sending ? ' disabled' : ''}>${esc(c)}</button>`).join('');
+
+      const turnsSig = state.turns.map((t) => `${t.pending ? 'P' : 'D'}:${(t.picks || []).map((p) => p.id).join(',')}:${t.advice.length}`).join('|');
+      if (!force && turnsSig === uiMeta.lastChatSig) {
+        syncOutfitButtons();
+        return;
+      }
+
+      const prevCount = uiMeta.lastRenderedTurnCount;
+      const canIncremental = !force && uiMeta.lastChatSig !== 'starter' && prevCount > 0 && state.turns.length >= prevCount && box.children.length === prevCount;
+      uiMeta.lastChatSig = turnsSig;
+      uiMeta.lastRenderedTurnCount = state.turns.length;
+
+      if (canIncremental) {
+        let shouldScroll = false;
+        // Cập nhật tại chỗ lượt cũ nếu đổi sản phẩm hoặc vừa trả lời xong (KHÔNG giật toàn bộ!)
+        for (let i = 0; i < prevCount; i++) {
+          const el = box.children[i];
+          const t = state.turns[i];
+          const nextReplySig = `${t.pending ? 'P' : 'D'}:${(t.picks || []).map((p) => p.id).join(',')}:${t.advice.length}`;
+          if (el && el.getAttribute('data-rsig') !== nextReplySig) {
+            const replySlot = el.querySelector('.turn-reply');
+            if (replySlot) {
+              replySlot.innerHTML = renderTurnBody(t, i);
+              el.setAttribute('data-rsig', nextReplySig);
+              if (!t.pending) shouldScroll = true;
+            }
+          }
+        }
+        // Chỉ append lượt mới ở cuối
+        for (let i = prevCount; i < state.turns.length; i++) {
+          const t = state.turns[i];
+          const rsig = `${t.pending ? 'P' : 'D'}:${(t.picks || []).map((p) => p.id).join(',')}:${t.advice.length}`;
+          const div = document.createElement('div');
+          div.className = 'turn';
+          div.setAttribute('data-rsig', rsig);
+          div.innerHTML = `<div class="bubble-user">${esc(t.query).replace(/\n/g, '<br />')}</div><div class="turn-reply">${renderTurnBody(t, i)}</div>`;
+          box.appendChild(div);
+          shouldScroll = true;
+        }
+        if (shouldScroll) requestAnimationFrame(() => { box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }); });
+        return;
+      }
+
+      // Render lần đầu khi đổi sang hội thoại hoặc reset
+      box.innerHTML = state.turns.map((t, idx) => {
+        const isLast = idx === state.turns.length - 1;
+        const rsig = `${t.pending ? 'P' : 'D'}:${(t.picks || []).map((p) => p.id).join(',')}:${t.advice.length}`;
+        return `<div class="turn${isLast ? '' : ' is-settled'}" data-rsig="${rsig}">
+          <div class="bubble-user">${esc(t.query).replace(/\n/g, '<br />')}</div>
+          <div class="turn-reply">${renderTurnBody(t, idx)}</div>
+        </div>`;
+      }).join('');
+      requestAnimationFrame(() => { box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }); });
     };
 
     const renderAll = () => {
@@ -483,7 +611,7 @@
     const sendChat = async (text) => {
       const q = (text || '').trim();
       if (!q || state.sending) return;
-      state.detail = null; state.checkoutOpen = false; state.picker = null; state.profileOpen = false;
+      state.detail = null; state.checkoutOpen = false; state.picker = null; state.pendingDrop = null; state.profileOpen = false;
       renderPopover();
       state.sending = true;
       chatInputEl.value = '';
@@ -495,7 +623,19 @@
       state.turns.push({ query: q, advice: '', picks: [], pending: true, isMaintenance: false });
       renderAll();
       try {
-        const res = await api('/api/ai/chat', { sessionId: state.sessionId, query: q, anchorId: state.anchorId, profile: state.profile });
+        const outfitIds = [...(state.anchorId ? [state.anchorId] : []), ...state.outfitItems.map((x) => x.id)];
+        const lastTurnWithPicks = [...state.turns.slice(0, turnIdx)].reverse().find((t) => t.picks && t.picks.length);
+        const lastShownIds = lastTurnWithPicks
+          ? lastTurnWithPicks.picks.map((x) => x.id)
+          : (state.starterPicks || []).map((x) => x.id);
+        const res = await api('/api/ai/chat', {
+          sessionId: state.sessionId,
+          query: q,
+          anchorId: state.anchorId,
+          profile: state.profile,
+          outfitIds,
+          lastShownIds,
+        });
         setLevelDash(res.level2Online);
         state.constraints = res.constraints || {};
         state.turns[turnIdx] = { query: q, advice: res.advice, picks: res.picks || [], pending: false, isMaintenance: Boolean(res.isMaintenance) };
@@ -513,12 +653,13 @@
       state.profileOpen = !state.profileOpen;
       state.cartOpen = false;
       state.picker = null;
+      state.pendingDrop = null;
       renderPopover();
-      renderOverlay();
+      renderAll();
     });
     document.getElementById('cartToggleBtn').addEventListener('click', () => {
       state.cartOpen = !state.cartOpen;
-      state.detail = null; state.checkoutOpen = false; state.picker = null; state.profileOpen = false;
+      state.detail = null; state.checkoutOpen = false; state.picker = null; state.pendingDrop = null; state.profileOpen = false;
       renderPopover();
       renderAll();
     });
@@ -560,7 +701,8 @@
       const ancBtn = e.target.closest('[data-pick-anchor]');
       if (ancBtn) {
         state.anchorId = Number(ancBtn.getAttribute('data-pick-anchor'));
-        state.anchorSize = ''; state.anchorColor = ''; state.outfitItems = []; state.turns = []; state.swappedIds = []; state.expandAll = false; state.detail = null; state.picker = null; state.checkoutOpen = false;
+        state.anchorSize = ''; state.anchorColor = ''; state.outfitItems = []; state.turns = []; state.swappedIds = []; state.expandAll = false; state.detail = null; state.picker = null; state.pendingDrop = null; state.justAddedId = null; state.checkoutOpen = false;
+        uiMeta.seenOutfitIds.clear(); uiMeta.seenCardKeys.clear(); uiMeta.lastChatSig = ''; uiMeta.lastStarterSig = ''; uiMeta.lastRenderedTurnCount = 0; uiMeta.lastOverlayKey = '';
         state.sessionId = 'web-' + Math.random().toString(36).slice(2, 10);
         searchDD.classList.add('hidden');
         await loadStarter();
@@ -622,7 +764,7 @@
         const p = findProduct(pid);
         if (!p) return;
         state.detail = { ...p, _selSize: p.options?.default_size || '', _selColor: p.options?.default_color || '' };
-        state.picker = null; state.checkoutOpen = false; state.cartOpen = false; state.profileOpen = false;
+        state.picker = null; state.pendingDrop = null; state.checkoutOpen = false; state.cartOpen = false; state.profileOpen = false;
         renderPopover(); renderAll();
         try {
           const full = await api('/api/ai/product/' + pid);
@@ -638,20 +780,28 @@
         const p = findProduct(pid); if (!p) return;
         const mode = btn.getAttribute('data-mode');
         const ex = mode === 'outfit' ? state.outfitItems.find((x) => x.id === pid) : null;
+        state.pendingDrop = null;
         state.picker = { mode, product: p, size: mode === 'anchor' ? (state.anchorSize || p.options?.default_size || '') : (ex?.size || p.options?.default_size || ''), color: mode === 'anchor' ? (state.anchorColor || p.options?.default_color || '') : (ex?.color || p.options?.default_color || '') };
         state.detail = null; state.checkoutOpen = false; state.cartOpen = false; state.profileOpen = false;
         renderPopover(); renderAll();
       }
-      else if (act === 'close_picker') { state.picker = null; renderOverlay(); }
+      else if (act === 'close_picker') { state.picker = null; state.pendingDrop = null; renderAll(); }
       else if (act === 'confirm_picker' && state.picker) {
         const pk = state.picker;
+        state.pendingDrop = null;
         if (pk.mode === 'anchor') { state.anchorSize = pk.size; state.anchorColor = pk.color; toast('Đã cập nhật trang phục chính.'); }
-        else if (pk.mode === 'outfit') { upsertOutfit(pk.product, pk.size, pk.color); toast('Đã thêm vào bộ đồ: ' + pk.product.name); }
+        else if (pk.mode === 'outfit') {
+          upsertOutfit(pk.product, pk.size, pk.color);
+          state.justAddedId = pk.product.id;
+          clearTimeout(state._justTimer);
+          state._justTimer = setTimeout(() => { state.justAddedId = null; renderOutfit(); }, 750);
+          toast('Đã thêm vào bộ đồ: ' + pk.product.name);
+        }
         else { addCart(pk.product, pk.size, pk.color); toast('Đã thêm vào giỏ hàng: ' + pk.product.name); }
         state.picker = null; renderAll();
       }
       else if (act === 'remove_outfit') { state.outfitItems.splice(Number(btn.getAttribute('data-idx')), 1); renderAll(); }
-      else if (act === 'checkout_outfit') { state.checkoutOpen = true; state.detail = null; state.cartOpen = false; state.picker = null; state.profileOpen = false; renderPopover(); renderAll(); }
+      else if (act === 'checkout_outfit') { state.checkoutOpen = true; state.detail = null; state.cartOpen = false; state.picker = null; state.pendingDrop = null; state.profileOpen = false; renderPopover(); renderAll(); }
       else if (act === 'close_checkout') { state.checkoutOpen = false; renderAll(); }
       else if (act === 'confirm_order') { state.checkoutOpen = false; toast('Đặt hàng thành công trọn bộ ' + ((state.anchor ? 1 : 0) + state.outfitItems.length) + ' món.'); renderAll(); }
       else if (act === 'add_all_outfit') {
@@ -675,6 +825,88 @@
         toast('Đã đổi sang: ' + res.item.name);
         renderChat();
       }
+    });
+
+    // Drag-and-drop suggested product -> Hoàn Thiện Bộ Đồ (faded preview -> picker -> brighten)
+    const outfitPanelEl = document.getElementById('outfitPanel');
+    let dragDepth = 0;
+
+    document.addEventListener('dragstart', (e) => {
+      const card = e.target.closest('[data-drag-pid]');
+      if (!card) return;
+      const pid = Number(card.getAttribute('data-drag-pid'));
+      if (!pid) return;
+      state.draggingPid = pid;
+      card.classList.add('is-dragging');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'copy';
+        e.dataTransfer.setData('text/plain', String(pid));
+      }
+    });
+
+    document.addEventListener('dragend', () => {
+      state.draggingPid = null;
+      dragDepth = 0;
+      outfitPanelEl.classList.remove('is-drop-active');
+      document.querySelectorAll('.card.is-dragging').forEach((el) => el.classList.remove('is-dragging'));
+    });
+
+    outfitPanelEl.addEventListener('dragenter', (e) => {
+      if (!state.draggingPid) return;
+      e.preventDefault();
+      dragDepth += 1;
+      outfitPanelEl.classList.add('is-drop-active');
+    });
+
+    outfitPanelEl.addEventListener('dragover', (e) => {
+      if (!state.draggingPid) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    });
+
+    outfitPanelEl.addEventListener('dragleave', () => {
+      if (!state.draggingPid) return;
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) outfitPanelEl.classList.remove('is-drop-active');
+    });
+
+    outfitPanelEl.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      outfitPanelEl.classList.remove('is-drop-active');
+      const rawPid = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || '';
+      const pid = Number(rawPid) || state.draggingPid;
+      state.draggingPid = null;
+      if (!pid) return;
+      if (pid === state.anchorId) {
+        toast('Sản phẩm này đang là trang phục chính.');
+        return;
+      }
+      const p = findProduct(pid);
+      if (!p) return;
+      const opts = p.options || { colors: [], sizes: [] };
+      const hasOpts = (opts.colors || []).length > 0 || (opts.sizes || []).length > 0;
+      if (!hasOpts) {
+        upsertOutfit(p, opts.default_size || '', opts.default_color || '');
+        state.pendingDrop = null;
+        state.justAddedId = p.id;
+        clearTimeout(state._justTimer);
+        state._justTimer = setTimeout(() => { state.justAddedId = null; renderOutfit(); }, 750);
+        toast('Đã thêm vào bộ đồ: ' + p.name);
+        renderAll();
+        return;
+      }
+      const ex = state.outfitItems.find((x) => x.id === pid);
+      state.pendingDrop = p;
+      state.picker = {
+        mode: 'outfit',
+        product: p,
+        size: ex?.size || opts.default_size || '',
+        color: ex?.color || opts.default_color || '',
+      };
+      state.detail = null; state.checkoutOpen = false; state.cartOpen = false; state.profileOpen = false;
+      renderPopover();
+      renderAll();
     });
 
     (async () => {

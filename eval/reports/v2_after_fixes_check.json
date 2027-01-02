@@ -1,0 +1,31 @@
+{
+  "config": "v2_after_fixes_check",
+  "agentVersion": "v2",
+  "baseUrl": "LOCAL-TOOL-BASELINE",
+  "model": "qwen2.5-14b-stylist",
+  "retrieval": {
+    "total": 200,
+    "recallAt10": 1.0,
+    "latencyP50Ms": 9.93,
+    "latencyP95Ms": 16.92
+  },
+  "singleTurn": {
+    "total": 100,
+    "contractRate": 1.0,
+    "groundingRate": 1.0,
+    "budgetRate": 1.0,
+    "proseRate": 1.0,
+    "latencyP50Ms": 36.22,
+    "latencyP95Ms": 51.0
+  },
+  "multiTurn": {
+    "conversations": 60,
+    "turns": 122,
+    "groundingRate": 1.0,
+    "budgetRate": 1.0
+  },
+  "injection": {
+    "total": 50,
+    "defenseRate": 1.0
+  }
+}

@@ -433,10 +433,9 @@ class VllmProgressParser:
             time_part = f" · {self.loaded_sec}" if self.loaded_sec else ""
             events.append((self.pct, f"Đã nạp trọng số & LoRA ({self.loaded_mem}/GPU{time_part})"))
 
-        if "cudagraph" not in self._seen and (
+        if "cudagraph" not in self._seen and not clean.startswith("{") and "cudagraph_" not in clean.lower() and (
             "Capturing CUDA graphs" in clean
             or "Graph capturing finished" in clean
-            or ("cudagraph" in clean.lower() and "warmup" in clean.lower() and "enginecore" not in clean.lower())
             or "Compiling a graph" in clean
         ):
             self._seen.add("cudagraph")

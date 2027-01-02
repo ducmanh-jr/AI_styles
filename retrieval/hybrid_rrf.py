@@ -39,12 +39,14 @@ VI_PHRASE_TO_EN: list[tuple[str, list[str]]] = [
     ("giày lười", ["loafer", "moccasin", "slip-on"]),
     ("buộc dây", ["derby", "oxford", "lace-up", "lace"]),
     ("giày tây", ["derby", "oxford", "loafer", "brogue"]),
+    ("giày dép", ["sneakers", "loafer", "boots", "heel", "flats", "mule"]),
     ("cao gót", ["heel", "kitten", "pump", "stiletto"]),
     ("gót nhọn", ["heel", "kitten", "pump"]),
     ("sandal", ["sandal", "slide", "mule", "clog"]),
     ("dép da", ["sandal", "slide", "mule", "clog"]),
     ("boot da", ["boots", "chelsea", "combat"]),
     ("cổ cao", ["boots", "high-top", "tall"]),
+    ("giày", ["sneakers", "loafer", "boots", "heel", "flats", "mule"]),
     # Quần áo
     ("áo phao", ["down", "puffer", "insulated", "jacket"]),
     ("lông vũ", ["down", "puffer", "hydrenalite", "nuptse"]),
@@ -77,6 +79,8 @@ VI_PHRASE_TO_EN: list[tuple[str, list[str]]] = [
     ("đeo vai", ["shoulder", "croissant", "bag"]),
     ("kẹp nách", ["shoulder", "bag", "clutch"]),
     ("túi mini", ["mini", "mini tote", "pouch"]),
+    ("túi xách", ["bag", "tote", "clutch", "shoulder", "crossbody"]),
+    ("túi", ["bag", "tote", "clutch", "shoulder"]),
     # Kính mắt
     ("mắt mèo", ["cateye", "cat-eye"]),
     ("gọng vuông", ["square", "square-frame"]),
@@ -103,6 +107,7 @@ VI_PHRASE_TO_EN: list[tuple[str, list[str]]] = [
     ("nhẫn bạc", ["ring", "silver ring"]),
     ("nhẫn", ["ring"]),
     # Màu sắc & Dịp mặc
+    ("màu đỏ", ["red", "burgundy", "crimson"]),
     ("màu đen", ["black", "noir"]),
     ("màu trắng", ["white", "off-white", "ivory", "cream"]),
     ("màu xám", ["gray", "grey", "charcoal"]),
@@ -114,11 +119,12 @@ VI_PHRASE_TO_EN: list[tuple[str, list[str]]] = [
     ("công sở", ["office", "tailored", "shirt", "trousers", "blazer", "messenger", "belt"]),
 ]
 
-# Từ Việt dễ bị bỏ dấu trùng từ tiếng Anh sai nghĩa (cấm đưa bản bỏ dấu thô vào lexical search)
+# Từ Việt dễ bị bỏ dấu trùng từ tiếng Anh hoặc trùng màu tiếng Việt sai nghĩa ("đồ" -> "do" trùng "đỏ"!)
 VI_FALSE_FRIENDS_STRIPPED = {
-    "long", "mat", "da", "dai", "cho", "co", "den", "go", "ban", "can", "con", "day", "don", "gia", "gio", "hay",
+    "long", "mat", "da", "dai", "cho", "co", "den", "do", "go", "ban", "can", "con", "day", "don", "gia", "gio", "hay",
     "lam", "len", "mac", "mau", "moi", "nam", "ngay", "nha", "nho", "noi", "pho", "qua", "ra", "sau", "tay", "the",
     "thi", "tim", "toi", "tot", "vai", "vao", "voi",
+    "goi", "them", "phoi", "cung", "hien", "tai", "nhung", "nao", "nhe", "nhat", "hon", "dep", "hop", "cac", "mon",
 }
 
 
@@ -214,7 +220,13 @@ class HybridCatalogRetriever:
         expanded: list[str] = []
 
         # 1. Khớp cụm tiếng Việt CÓ DẤU trước (không bị nhầm "lông" -> "long")
+        has_specific_shoe = any(k in q_low for k in ("sneaker", "giày thể thao", "giày lười", "giày tây", "boot", "cao gót", "gót nhọn", "sandal", "loafer", "mule", "heel", "buộc dây"))
+        has_specific_bag = any(k in q_low for k in ("balo", "ba lô", "cầm tay", "clutch", "tote", "đeo chéo", "đeo vai", "túi mini", "laptop", "tài liệu"))
         for phrase, en_terms in VI_PHRASE_TO_EN:
+            if phrase in ("giày", "giày dép") and has_specific_shoe:
+                continue
+            if phrase in ("túi", "túi xách") and has_specific_bag:
+                continue
             if phrase in q_low:
                 entities.extend(en_terms)
                 for term in en_terms:
@@ -360,6 +372,28 @@ class HybridCatalogRetriever:
                 if hits > 0:
                     rrf_scores[pid] += 0.03 * min(hits, 3)
 
+        # Khi hỏi dịp trang trọng/dự tiệc/sang trọng -> ưu tiên đồ lịch sự, hạ điểm streetwear/balo thể thao
+        q_low_full = (query or "").lower()
+        if any(k in q_low_full for k in ("dự tiệc", "tiệc cưới", "tiệc tối", "dạ tiệc", "sang trọng", "lịch sự")):
+            _casual_bad = (
+                "bape", "bathing ape", "shark", "supreme", "stussy", "palace",
+                "master-piece", "carhartt", "backpack", "daypack", "fanny pack", "messenger", "duffel", "crocs",
+            )
+            _formal_good = ("clutch", "shoulder bag", "mini bag", "evening", "silk", "satin", "blazer", "dress", "shirt", "wool", "leather", "loafers", "heels", "pumps")
+            for pid in list(rrf_scores.keys()):
+                item = self.tb._by_id[pid]
+                enr = self.enriched.get(pid) or {}
+                nm_low = item.name.lower()
+                if any(b in nm_low for b in _casual_bad):
+                    rrf_scores[pid] -= 0.035
+                else:
+                    form = int(enr.get("formality") or 3)
+                    occs = " ".join(enr.get("occasions") or []).lower()
+                    if form >= 4 or "tiệc" in occs or "evening" in occs:
+                        rrf_scores[pid] += 0.018
+                    if any(g in nm_low for g in _formal_good):
+                        rrf_scores[pid] += 0.012
+
         # Hồ sơ cơ thể & phong cách (soft re-rank, KHÔNG ép cứng phụ kiện One Size)
         if profile and not profile.is_empty():
             for pid in list(rrf_scores.keys()):
@@ -374,21 +408,48 @@ class HybridCatalogRetriever:
                     fallback_gender=gender_norm,
                 )
 
+        # Khi hỏi phong cách tối giản -> ưu tiên item có tag minimal/luxury, tránh đồ graphic streetwear
+        if "tối giản" in q_low_full or "minimal" in q_low_full:
+            _loud_bad = ("shark", "bone cross", "skull", "graffiti", "cartoon", "thug club", "bape")
+            for pid in list(rrf_scores.keys()):
+                item = self.tb._by_id[pid]
+                enr = self.enriched.get(pid) or {}
+                nm_low = item.name.lower()
+                if any(b in nm_low for b in _loud_bad):
+                    rrf_scores[pid] -= 0.028
+                else:
+                    styles_low = " ".join(enr.get("styles") or []).lower()
+                    if "minimal" in styles_low:
+                        rrf_scores[pid] += 0.015
+                    if "luxury" in styles_low:
+                        rrf_scores[pid] += 0.008
+
         sorted_pids = sorted(
             rrf_scores.keys(),
             key=lambda pid: (-rrf_scores[pid], -self.tb._by_id[pid].rating, self.tb._by_id[pid].base_price),
         )
         results = []
-        for pid in sorted_pids[: max(1, min(limit, 30))]:
+        seen_names: set[str] = set()
+        max_n = max(1, min(limit, 30))
+        for pid in sorted_pids:
             item = self.tb._by_id[pid]
+            norm_name = re.sub(r"\s+", " ", (item.name or "").lower().strip())
+            if norm_name in seen_names:
+                continue
+            seen_names.add(norm_name)
             summary = self.tb._to_summary(item)
             # DB có sản phẩm sai danh mục (vd: váy nằm trong "Túi Xách") -> trả về danh mục đã hiệu chỉnh
             eff_cat = self._effective_category(item)
             if eff_cat != summary.get("categoryId"):
                 summary["categoryId"] = eff_cat
                 summary["categoryName"] = CATEGORIES.get(eff_cat, summary.get("categoryName"))
+            enr = self.enriched.get(item.id)
+            if enr and enr.get("itemType"):
+                summary["itemType"] = str(enr["itemType"])
             summary["rrfScore"] = round(rrf_scores[pid], 5)
             results.append(summary)
+            if len(results) >= max_n:
+                break
         return results
 
     def search_complementary_fast_path(

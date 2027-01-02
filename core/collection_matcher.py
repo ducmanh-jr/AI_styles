@@ -80,7 +80,7 @@ def strip_brand_title(name: str, brand: str = "") -> str:
 def primary_color_family(item: Any) -> str:
     blob = " ".join(list(getattr(item, "colors", None) or []) + [getattr(item, "name", "")]).lower()
     for fam, kws in COLOR_FAMILIES:
-        if any(kw in blob for kw in kws):
+        if any(re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", blob) for kw in kws):
             return fam
     return ""
 
@@ -170,6 +170,7 @@ def build_match_reason(
     eff_cat: int,
     series_tag: str = "",
     profile: Optional[StyleProfile] = None,
+    item_type: str = "",
 ) -> str:
     if series_tag:
         return f"Cùng mẫu {series_tag}"
@@ -181,10 +182,39 @@ def build_match_reason(
     if est and eff_cat == 2:
         if any((s or "").strip().lower() == est["size"].lower() for s in (getattr(item, "sizes", None) or [])):
             return f"Còn size {est['size']} · kiểu Á"
+    nm_low = (getattr(item, "name", "") or "").lower()
+    if re.search(r"\b(beanie|cap|hat|hood|bonnet|beret|balaclava)\b", nm_low):
+        return "Mũ tạo điểm nhấn"
+    if re.search(r"\b(gloves?|mittens?)\b", nm_low):
+        return "Găng tay tạo điểm nhấn"
+    if re.search(r"\b(scarf|scarves|shawl)\b", nm_low):
+        return "Khăn choàng giữ ấm nhẹ"
+    if re.search(r"\bsocks?\b", nm_low):
+        return "Tất tạo điểm nhấn"
+    if re.search(r"\b(wallet|cardholder|card holder|keychain|charm)\b", nm_low):
+        return "Phụ kiện da gọn tinh tế"
+    itype_reasons = {
+        "headwear": "Mũ trùm tạo điểm nhấn",
+        "corset_belt": "Đai thắt eo tôn dáng",
+        "belt": "Nhấn vòng eo gọn gàng",
+        "scarf": "Khăn choàng giữ ấm nhẹ",
+        "hair_head_acc": "Điểm nhấn phụ kiện tóc",
+        "watch": "Điểm nhấn cổ tay thanh lịch",
+    }
+    if item_type in itype_reasons:
+        return itype_reasons[item_type]
     ac = primary_color_family(anchor)
     pc = primary_color_family(item)
     if ac and pc == ac and ac in COLOR_VI_LABELS:
         return f"Hợp tông {COLOR_VI_LABELS[ac]}"
+    if eff_cat == 1 and ac and pc and ac != pc and pc in COLOR_VI_LABELS and ac in COLOR_VI_LABELS:
+        return f"Tương phản {COLOR_VI_LABELS[pc]} – {COLOR_VI_LABELS[ac]}"
+    if eff_cat == 3 and pc in COLOR_VI_LABELS:
+        return f"Túi {COLOR_VI_LABELS[pc]} dễ phối"
+    if eff_cat == 4:
+        return "Hoàn thiện nét sang trọng"
+    if eff_cat == 6:
+        return "Điểm sáng tinh tế"
     if ac and pc and ac in NEUTRAL_COLORS and pc in NEUTRAL_COLORS:
         return "Phối màu hài hòa"
     return "Phù hợp dịp mặc"
